@@ -668,8 +668,8 @@ function flakeURL(s,res){const key=JSON.stringify([s.flake,s.tilt,s.hex,s.finish
 function drawLoupe(){const cv=$('loupe');if(!cv||cv.offsetParent===null)return;const ctx=cv.getContext('2d'),sc=4,ox=50,oy=190;
  const F={...FDEF,...(S.flake||{})},k=F.flop/100,t=(S.tilt||0)/100;
  ctx.fillStyle=S.hex;ctx.fillRect(0,0,cv.width,cv.height);
- const g=ctx.createLinearGradient(0,0,cv.width,0),p=Math.min(.9,Math.max(.1,.45+t*.4));
- g.addColorStop(0,`rgba(0,0,0,${.25*k})`);g.addColorStop(p,`rgba(255,255,255,${.3*k})`);g.addColorStop(1,`rgba(0,0,0,${.3*k})`);
+ const g=ctx.createLinearGradient(0,0,cv.width,0),p=Math.min(.9,Math.max(.1,.35+t*.4));
+ metStops(p,k).forEach(([o,c,op])=>g.addColorStop(o,c==='#fff'?`rgba(255,255,255,${(op*1.1).toFixed(3)})`:`rgba(0,0,0,${(op*.85).toFixed(3)})`));
  ctx.fillStyle=g;ctx.fillRect(0,0,cv.width,cv.height);drawFlakes(ctx,S,sc,ox,oy)}
 
 /* ---------- chip renderer ---------- */
@@ -693,7 +693,7 @@ function chipSVG(s,u,opt={}){
  const src=`<feGaussianBlur in="SourceAlpha" stdDeviation=".35" result="n"/>`;
  const light=`<feDistantLight azimuth="235" elevation="52"/>`;
  const F={...FDEF,...(s.flake||{})},fk=F.flop/100,fp=Math.min(.85,Math.max(.15,.38+(s.tilt||0)/100*.35)),flaky=met||prl,rec=recOn(s);
- const sheen=met?[[0,'#000',.12+.4*fk],[Math.max(.01,fp-.3),'#fff',0],[fp,'#fff',.06+.28*fk],[Math.min(.99,fp+.3),'#000',.04+.22*fk],[1,'#000',.18+.5*fk]]:[[0,'#fff',.12],[.12,'#fff',.03],[.55,'#000',0],[.9,'#000',.16],[1,'#000',.3]];
+ const sheen=met?metStops(fp,fk):[[0,'#fff',.12],[.12,'#fff',.03],[.55,'#000',0],[.9,'#000',.16],[1,'#000',.3]];
  const defs=`<defs>
  <clipPath id="cb${u}"><path d="${BODY}"/></clipPath>
  <clipPath id="ch${u}"><path d="${TAB+HOLE}" clip-rule="evenodd"/></clipPath>
@@ -772,6 +772,9 @@ const finWord=s=>{const f=FINS.find(f=>f[0]===s.finish)[1];return recOn(s)?'Recy
 function finName(s){const T=texOf(s.tex);let f=FINS.find(f=>f[0]===s.finish)[1];if(s.finish==='metallic'||s.finish==='pearl'){const F={...FDEF,...(s.flake||{})};f+=FLK[F.type].paint?' (painted metallic)':` (${FLK[F.type].n.toLowerCase()}, ${F.size} size, ${F.density}% load)`}
  if(recOn(s)){const R=s.rec;f=`Recycled ${f.charAt(0).toLowerCase()+f.slice(1)} (${R.chips.length} chip colour${R.chips.length===1?'':'s'}, ${R.load}% chips, ${R.pcr}% ${R.resin})`}
  return `${f} · ${glossWord(s.gloss)} · ${T.k==='none'||s.zone==='none'?'no texture':T.name+' '+s.depth+'%'}`}
+// metallic sweep as gradient stops (fast preview and flake loupe): fp is where the main highlight sits across the face
+function metStops(fp,fk){const st=[[0,'#000',.1+.35*fk],[fp-.22,'#fff',0],[fp,'#fff',.08+.3*fk],[fp+.15,'#fff',0],[fp+.24,'#000',.08+.22*fk],[fp+.34,'#fff',.06+.22*fk],[fp+.44,'#000',.03],
+ [fp+.55,'#000',.16+.38*fk],[fp+.68,'#fff',.05+.14*fk],[1,'#000',.15+.4*fk]];let o=0;return st.filter(x=>x[1]&&true).map(([a,c,op])=>{o=Math.max(o,Math.min(1,Math.max(0,a)));return [+o.toFixed(3),c,+op.toFixed(3)]})}
 const glossWord=g=>g<20?'matte':g<50?'satin':g<80?'semi-gloss':'high gloss';
 function depthSpec(a){const vdi=Math.round(12+a*.33),ra=.1*10**(vdi/20);
  const spi=a<4?'A-2 polish':a<14?'B-1 600 paper':a<28?'C-1 600 stone':a<52?'D-1 glass bead':a<78?'D-2 #240 oxide':'D-3 #24 oxide';
@@ -1090,7 +1093,10 @@ function renderRT(s,k,live){
     // shows the Pantone value, brighter where the surface faces the light, darker as it turns away (flop). Painted metallic is all lobe
     // with a faint pigment grain; flake types blend it in by how much the flakes dominate (type and loading), and the flakes sit on top.
     const fw=.3-.2*fk,pf=1+6*fk,lob=Math.exp(-(1-nh)/fw)*nl*sh,flat=Math.exp(-(1-hz)/fw)*lz;
-    const shn=.5+1.1*Math.exp(-(((X+.28)**2)/.12+((Y+.05)**2)/.6))+.45*Math.exp(-(((X-.3)**2)/.03+((Y+.1)**2)/.35))-.25*Math.max(0,Y-.2),shC=Math.pow(Math.max(.05,shn),.8+2.4*fk);
+    // the sweep across the face, after studio metal gradients: main highlight, a dip, a narrower second highlight, a dark band,
+    // then a faint edge kicker. Fitted to sampled silver, bronze, rose and gold reference gradients (about 3:1 light to dark).
+    const fy1=Math.exp(-((Y+.05)**2)/.6),fy2=Math.exp(-((Y+.1)**2)/.45),gx=(c,w)=>Math.exp(-((X-c)**2)/w);
+    const shn=.5+.42*Math.exp(-((Y+.05)**2)/.8)+fy1*(.59*gx(-.28,.05)+.14*gx(-.28,.011))+fy2*(.48*gx(.1,.006)+.2*gx(.47,.0035)-.44*gx(.33,.012)-.17*gx(-.02,.003))-.25*Math.max(0,Y-.2),shC=Math.pow(Math.max(.05,shn),.8+2.4*fk);
     lobe=Math.min(3,.3*(.9*lob+.5*Math.pow(nz,pf)*ao)/(.9*flat+.5)+.7*shC*Math.pow(nz,.5+2*fk));
     if(pnt){lobe*=1+(vnoise(u*4+.3,v*4+.9)-.5)*.05;difK=0}else{const lw=FT.lob*(.5+.5*F.density/100)*(prl?.8:1);lobe*=lw*(prl?1:Math.max(.6,difK+.25));difK*=1-lw}}
    const fa=FL?FL[o+3]/255*fMix:0;

@@ -389,6 +389,7 @@ const LIB=RAW.split(';').map(x=>{const [code,h,f]=x.split('|');return {code,hex:
 /* ---------- color math ---------- */
 const lin=c=>(c/=255)<=.04045?c/12.92:((c+.055)/1.055)**2.4;
 const gam=c=>c<=.0031308?12.92*c:1.055*c**(1/2.4)-.055;
+const ungam=c=>c<=.04045?c/12.92:((c+.055)/1.055)**2.4;
 const hexRgb=h=>{h=h.replace('#','');return [0,2,4].map(i=>parseInt(h.slice(i,i+2),16))};
 const rgbHex=a=>'#'+a.map(v=>Math.round(Math.max(0,Math.min(255,v))).toString(16).padStart(2,'0')).join('').toUpperCase();
 const fl=t=>t>.008856?Math.cbrt(t):7.787*t+16/116;
@@ -912,9 +913,14 @@ function renderRT(s,k,live){
     else{Ar=base[0]*rl*.5+.09;Ag=base[1]*rl*.5+.09;Ab=base[2]*rl*.5+.09}
     const sp=spec+(wcore>0?wcore*.8:0)+glare;Ar+=sp;Ag+=sp;Ab+=sp;
     if(TB){const j=i*3;TB.T[j]=Tr;TB.T[j+1]=Tg;TB.T[j+2]=Tb;TB.A[j]=Ar;TB.A[j+1]=Ag;TB.A[j+2]=Ab;TB.DX[i]=ddx*k;TB.DY[i]=ddy*k;TB.C[i]=cov;TB.SA[i]=sa}
-    // static version for thumbnails and the first frame: over-composite with a single alpha
-    // one alpha that reproduces the chip exactly over a white backdrop: what passes the least is the alpha, the rest is coloured light
-    const mT=Math.min(Tr,Tg,Tb);al=Math.min(1,Math.max(.02,1-mT));r=Math.min(1,(Tr-mT+Ar)/al);gg=Math.min(1,(Tg-mT+Ag)/al);b=Math.min(1,(Tb-mT+Ab)/al)}
+    // static version for thumbnails and the first frame: one alpha and colour that reproduce the chip exactly over the backdrop it
+    // will sit on. The browser blends a picture with its page in sRGB, not in linear light, so the target is worked out in sRGB:
+    // over white the chip must show gam(T + A) (light through it plus its own scatter and reflections), over black just gam(A).
+    if(s._bd==='black'){al=1;r=Math.min(1,Ar);gg=Math.min(1,Ag);b=Math.min(1,Ab)}
+    // The drop shadow under the chip dims the backdrop light before it passes through, as in the live view; the page then lays the
+    // shadow under this pixel again, so the colour is solved with that in mind.
+    else{const sh=Math.max(.05,1-sa),t0=gam(Math.min(1,Tr*sh+Ar)),t1=gam(Math.min(1,Tg*sh+Ag)),t2=gam(Math.min(1,Tb*sh+Ab));al=Math.min(1,Math.max(.02,1-Math.min(t0,t1,t2)/sh));
+     const c=t=>ungam(Math.min(1,Math.max(0,(t-(1-al)*sh)/al)));r=c(t0);gg=c(t1);b=c(t2)}}
    const ca=al*cov,outA=ca+sa*(1-ca);
    D[o]=Math.round(gam(Math.min(1,r))*255*ca/outA);D[o+1]=Math.round(gam(Math.min(1,gg))*255*ca/outA);D[o+2]=Math.round(gam(Math.min(1,b))*255*ca/outA);D[o+3]=Math.round(outA*255)}}
  const cv=document.createElement('canvas');cv.width=W;cv.height=H;const ctx=cv.getContext('2d');ctx.putImageData(img,0,0);
@@ -956,7 +962,7 @@ function trFrame(ts){trRAF=0;const hol=$('chip');if(S.finish!=='translucent'){ho
    const r=(bg*B.T[j]+a0)*c+bg0*(1-c),g=(bg*B.T[j+1]+a1)*c+bg0*(1-c),b=(bg*B.T[j+2]+a2)*c+bg0*(1-c);
    O[q]=GLUT[r>=1?4096:(r*4096)|0];O[q+1]=GLUT[g>=1?4096:(g*4096)|0];O[q+2]=GLUT[b>=1?4096:(b*4096)|0];O[q+3]=255}}
  cv.getContext('2d').putImageData(trImg,x0,y0)}
-function rtURL(s,k){const key=JSON.stringify([s.hex,s.pms,s.finish,s.tex,s.depth,s.scale,s.gloss,s.opacity,s.zone,s.steps,s.code,s.date,s.flake,s.tilt,s.lh,k]);
+function rtURL(s,k){const key=JSON.stringify([s.hex,s.pms,s.finish,s.tex,s.depth,s.scale,s.gloss,s.opacity,s.zone,s.steps,s.code,s.date,s.flake,s.tilt,s.lh,s.finish==='translucent'?s._bd||'white':'',k]);
  if(RTIMG.has(key))return RTIMG.get(key);let u='';try{u=renderRT(s,k).toDataURL('image/png')}catch(e){u=''}
  if(RTIMG.size>60)RTIMG.delete(RTIMG.keys().next().value);RTIMG.set(key,u);return u}
 let rtT=0;
@@ -1145,7 +1151,7 @@ function renderBoard(){setBBD();const it=B.items;$('bname').value=B.name;$('bcou
  fillBoardImgs();
  document.body.dataset.bd=UI.bd}
 let bJob=0;function fillBoardImgs(){const job=++bJob,imgs=[...document.querySelectorAll('img.bimg')];
- const step=()=>{if(job!==bJob)return;const im=imgs.shift();if(!im)return;const x=B.items[+im.dataset.bi];if(x){const u=UI.rt==='fast'?'':rtURL(x,.6);if(u)im.src=u;else im.outerHTML=chipSVG(x,'b'+im.dataset.bi)}setTimeout(step,0)};setTimeout(step,30)}
+ const step=()=>{if(job!==bJob)return;const im=imgs.shift();if(!im)return;const x=B.items[+im.dataset.bi];if(x){const u=UI.rt==='fast'?'':rtURL({...x,_bd:UI.bbd==='black'?'black':'white'},.6);if(u)im.src=u;else im.outerHTML=chipSVG(x,'b'+im.dataset.bi)}setTimeout(step,0)};setTimeout(step,30)}
 function renderAll(src){renderChip();renderMatch(src);renderSpx();renderTex();renderFamily();save('csm.chip.v1',S)}
 const saveB=()=>{save('csm.board.v1',B);renderBoard()};
 
@@ -1223,7 +1229,7 @@ $('choose').addEventListener('click',()=>{B.items.push({...S,flake:{...S.flake},
  const b=$('choose');b.textContent='Added to board';setTimeout(()=>b.textContent='Choose chip',1200)});
 $('addfam').addEventListener('click',()=>{FAM.forEach(f=>B.items.push({...S,hex:f.e.hex.toUpperCase(),pms:f.e.code,finish:f.e.met?'metallic':S.finish==='metallic'?'solid':S.finish,code:'CS-'+f.e.code.replace(/\s+/g,'').replace(/TCX.*/,'TCX').slice(0,14)+'-01',id:uid(),note:f.role}));saveB()});
 document.querySelectorAll('.bd button[data-bd]').forEach(b=>b.addEventListener('click',()=>{UI.bd=b.dataset.bd;save('csm.ui.v1',UI);renderBoard()}));
-document.querySelector('.bbd').addEventListener('click',e=>{const b=e.target.closest('button[data-bbd]');if(!b)return;UI.bbd=b.dataset.bbd;save('csm.ui.v1',UI);setBBD()});
+document.querySelector('.bbd').addEventListener('click',e=>{const b=e.target.closest('button[data-bbd]');if(!b)return;UI.bbd=b.dataset.bbd;save('csm.ui.v1',UI);setBBD();fillBoardImgs();PAL.chips.forEach((c,i)=>{if(c.finish==='translucent')pChip(i)})});
 $('bname').addEventListener('input',e=>{B.name=e.target.value;save('csm.board.v1',B)});
 $('bgrid').addEventListener('input',e=>{const i=e.target.dataset.note;if(i!=null){B.items[i].note=e.target.value;save('csm.board.v1',B)}});
 $('bgrid').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset,it=B.items;
@@ -1273,7 +1279,7 @@ function palAdd(fx,fy){const hex=sampleAt(fx,fy),n=solidNear(hexLab(hex),1)[0].e
 function palMove(i,fx,fy){const s=PAL.spots[i],c=PAL.chips[i],hex=sampleAt(fx,fy),n=solidNear(hexLab(hex),1)[0].e;Object.assign(s,{x:fx,y:fy,hex});c.hex=n.hex.toUpperCase();c.pms=n.code;
  if(c.finish==='metallic')c.finish='solid'}
 const pT={};
-function pChip(i,delay=0){clearTimeout(pT[i]);pT[i]=setTimeout(()=>{const el=$('pci'+i),c=PAL.chips[i];if(!el||!c)return;const u=UI.rt==='fast'?'':rtURL(c,.6);
+function pChip(i,delay=0){clearTimeout(pT[i]);pT[i]=setTimeout(()=>{const el=$('pci'+i),c=PAL.chips[i];if(!el||!c)return;const u=UI.rt==='fast'?'':rtURL({...c,_bd:UI.bbd==='black'?'black':'white'},.6);
  el.innerHTML=u?`<img alt="" src="${u}" width="187" height="264">`:chipSVG(c,'p'+i)},delay)}
 function renderPnest(){const el=$('pnest');
  el.innerHTML=PAL.chips.length?PAL.chips.map((c,i)=>`<figure data-i="${i}" class="${i===PAL.sel?'on':''}" style="z-index:${i===PAL.sel?9:i+1}" role="button" tabindex="0" aria-label="Colour ${i+1}, Pantone ${esc(c.pms)}"><span class="pci" id="pci${i}"></span><figcaption>${i+1}</figcaption></figure>`).join('')

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ChipSet Mixer</title>
-<meta name="claude:search" content="An interactive CMF colour chip picker. Match a Pantone colour by code, HEX, RGB, Lab or LCh, search a colour spectrum by word or hue map, or drop in a photo and click up to five spots to build a palette of chips. Apply mould textures, gloss, pearl or metallic flake to rendered injection-moulded plastic chips, edit each one, collect them on a white or black board and export the colours as a CSV for a 3D renderer. Like a CMF swatch book or sample chip set.">
+<meta name="claude:search" content="An interactive CMF colour chip picker. Match a Pantone colour by code, HEX, RGB, Lab or LCh, search a colour spectrum by word or hue map, or drop in a photo and click up to five spots to build a palette of chips. Apply mould textures, gloss, pearl or metallic flake, or build recycled plastic with coloured chips, specks and a depth mix, on rendered injection-moulded plastic chips, edit each one, collect them on a white or black board and export the colours as a CSV for a 3D renderer. Like a CMF swatch book or sample chip set.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -218,6 +218,24 @@ dialog#cal::backdrop{background:rgba(0,0,0,.7)}
 @media(max-width:900px){.pgrid{grid-template-columns:minmax(0,1fr)}}
 footer{font-size:13px;color:var(--muted)}
 footer p{max-width:90ch;margin:0 0 8px}
+#recp{grid-column:1/-1}
+.tog{min-height:36px;padding:4px 16px;border-radius:999px;border:1px solid var(--line);background:var(--field);font-size:14px;font-weight:600;color:var(--ink)}
+.tog[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+#recbody{display:grid;gap:14px}#recbody[hidden]{display:none}
+.rlf{margin:0}.rlf canvas{display:block;width:100%;height:auto;border-radius:10px;background:#000}.rlf figcaption{font-size:12px;color:var(--muted);margin-top:4px}
+.rgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.rsub{display:grid;gap:10px;align-content:start;border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--field)}
+.rsect{display:block;width:100%;height:132px;color:var(--ink)}
+.rsub h3{font-size:16px;margin:0;display:flex;justify-content:space-between;align-items:baseline}
+.rsub .seg button:not([aria-pressed=true]){background:var(--panel)}
+.rchips{display:grid;gap:8px}
+.rch{display:grid;grid-template-columns:40px minmax(0,1fr) minmax(0,1.1fr) 32px;gap:8px;align-items:center}
+.rsw{position:relative;width:40px;height:40px;border-radius:10px;border:1px solid var(--line);margin:0;cursor:pointer;overflow:hidden}
+.rsw input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.rcm{display:grid;gap:2px}.rcm input{min-height:36px;padding:4px 8px;font-size:14px}.rcm small{font-size:12px}
+.rx{width:32px;height:32px;border-radius:999px;border:1px solid var(--line);background:var(--panel);font-size:16px;line-height:1;color:var(--ink)}
+.rrow{display:flex;flex-wrap:wrap;gap:8px}.rrow .btn{min-height:40px;padding:6px 12px;font-size:14px;color:var(--ink)}
+.rrow .btn:disabled{opacity:.45}
 @media(max-width:1180px){.ctrls{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:760px){.stage .grid{grid-template-columns:minmax(0,1fr)}.chipcol{position:static;max-height:none;order:-1}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important;animation:none!important}}
@@ -286,6 +304,22 @@ footer p{max-width:90ch;margin:0 0 8px}
     <div class="sl" id="opw"><div><span>Translucency (opacity)</span><span id="vO"></span></div><input id="opa" type="range" min="0" max="100" aria-label="Opacity"></div>
     <div><label>Textured zone</label><div class="seg" id="zone"></div></div>
   </div>
+  <div class="panel" id="recp">
+    <h2>Recycled material <button class="tog" id="recon" aria-pressed="false">Off</button></h2>
+    <p class="pnote">Mix recycled chips into the base resin. The base resin is the Pantone you matched above, and the chip colours snap to the nearest solid Pantone. A starting point also sets the base colour and gloss.</p>
+    <div id="recbody" hidden>
+      <div><label>Starting point</label><div class="seg sm" id="rpre"></div></div>
+      <figure class="rlf"><canvas class="cal" id="rloupe" width="720" height="200" aria-label="Recycled material close-up, 4 times magnified"></canvas><figcaption>4× close-up of the middle of the chip. Press Shuffle for a new chip layout.</figcaption></figure>
+      <div class="rgrid">
+        <div class="rsub"><h3>Chip colours <small id="rshare"></small></h3><div id="rchips" class="rchips"></div><div class="rrow"><button class="btn" id="radd">Add colour</button><button class="btn" id="rfrom" title="First photo palette colour becomes the base resin, the rest become chips">Use photo palette</button><button class="btn" id="rshuf">Shuffle layout</button></div></div>
+        <div class="rsub" id="rg0"><h3>Chips</h3></div>
+        <div class="rsub" id="rgd"><h3>Depth mixer</h3> <canvas class="rsect" id="rsect" width="640" height="132" aria-label="Cross-section of the wall showing where the chips sit"></canvas><p class="pnote">Where the chips sit in the 2 mm wall. Deeper chips are veiled and softened by the resin, which gives an impregnated look instead of surface speckles.</p></div>
+        <div class="rsub" id="rg1"><h3>Flow</h3><p class="pnote">Stretch lines the chips up and drags them into streaks, the way melt flow does in sheet and moulded parts.</p></div>
+        <div class="rsub" id="rg2"><h3>Resin</h3></div>
+        <div class="rsub"><h3>Recycled content</h3><div id="rg3"></div><div><label>Source</label><div class="seg sm" id="rsrc"></div></div><div><label>Resin</label><div class="seg sm" id="rres"></div></div></div>
+      </div>
+    </div>
+  </div>
  </div>
   <div class="chipcol">
     <div class="row"><div class="bd" role="group" aria-label="Backdrop"><button id="calbtn" aria-haspopup="dialog">Calibrate display</button><button data-bd="black" aria-pressed="true">Black backdrop</button><button data-bd="white" aria-pressed="false">White backdrop</button></div></div>
@@ -329,7 +363,7 @@ footer p{max-width:90ch;margin:0 0 8px}
 <section class="band board pal" aria-label="Photo palette" id="palsec" data-bbd="white"><div class="wrap">
   <div class="head">
     <div><h2>Photo palette</h2><p class="pnote">Drop in a photo and click up to five spots. Each one becomes a chip on the nearest Pantone, and you can edit every chip below.</p></div>
-    <div class="row"><button class="btn" id="pfb">Choose photo</button><input id="pfile" type="file" accept="image/*" hidden><button class="btn" id="pboard">Add all to board</button><button class="btn" id="pks" title="Palette colours as one file for the KeyShot Color Library">KeyShot .csv</button><button class="btn" id="pclear">Clear</button></div>
+    <div class="row"><button class="btn" id="pfb">Choose photo</button><input id="pfile" type="file" accept="image/*" hidden><button class="btn" id="pboard">Add all to board</button><button class="btn" id="pks" title="Palette colours as one file for the KeyShot Color Library">KeyShot .csv</button><button class="btn" id="prec" title="First colour becomes the base resin, the rest become recycled chips">Make recycled swatch</button><button class="btn" id="pclear">Clear</button></div>
   </div>
   <div class="pgrid">
     <div>
@@ -658,7 +692,7 @@ function chipSVG(s,u,opt={}){
  const ss=(T.s||1)*(.4+5*d**1.2)*Math.min(2.5,texFS(T)*MMU*sc/3);
  const src=`<feGaussianBlur in="SourceAlpha" stdDeviation=".35" result="n"/>`;
  const light=`<feDistantLight azimuth="235" elevation="52"/>`;
- const F={...FDEF,...(s.flake||{})},fk=F.flop/100,fp=Math.min(.85,Math.max(.15,.38+(s.tilt||0)/100*.35)),flaky=met||prl;
+ const F={...FDEF,...(s.flake||{})},fk=F.flop/100,fp=Math.min(.85,Math.max(.15,.38+(s.tilt||0)/100*.35)),flaky=met||prl,rec=recOn(s);
  const sheen=met?[[0,'#000',.12+.4*fk],[Math.max(.01,fp-.3),'#fff',0],[fp,'#fff',.06+.28*fk],[Math.min(.99,fp+.3),'#000',.04+.22*fk],[1,'#000',.18+.5*fk]]:[[0,'#fff',.12],[.12,'#fff',.03],[.55,'#000',0],[.9,'#000',.16],[1,'#000',.3]];
  const defs=`<defs>
  <clipPath id="cb${u}"><path d="${BODY}"/></clipPath>
@@ -685,12 +719,14 @@ function chipSVG(s,u,opt={}){
  <path d="${BODY}" transform="translate(6 10)" fill="#000" opacity="${tr?.15:.32}" filter="url(#fs${u})"/>
  <path d="${TAB}" transform="translate(5 8)" fill="#000" opacity="${tr?.1:.22}" filter="url(#fs${u})"/>
  <path d="${TAB+HOLE}" fill-rule="evenodd" fill="${s.hex}" fill-opacity="${op}"/>
+ ${rec?`<g clip-path="url(#ch${u})"><image href="${recURL(s,opt.res||1)}" x="0" y="0" width="300" height="440" preserveAspectRatio="none" opacity="${op}"/></g>`:''}
  <path d="${TAB+HOLE}" fill-rule="evenodd" fill="url(#gs${u})"/>
  ${flaky?`<g clip-path="url(#ch${u})"><image href="${flakeURL(s,opt.res||1)}" x="0" y="0" width="300" height="440" preserveAspectRatio="none" opacity="${tr?.6:1}"/></g><path d="${TAB+HOLE}" fill-rule="evenodd" fill="url(#gs${u})" opacity=".6"/><circle cx="216" cy="60" r="9.5" fill="${opt.bg||'#000'}" opacity="0"/>`:''}
  <circle cx="216" cy="60" r="11" fill="none" stroke="${dark}" stroke-opacity=".55" stroke-width="2.5"/><circle cx="216" cy="60" r="14" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="1.2"/>
  <path d="${TAB}" fill="none" stroke="${dark}" stroke-opacity=".45" stroke-width="1.2"/>
  <g clip-path="url(#cb${u})">
   <path d="${BODY}" fill="${s.hex}" fill-opacity="${op}"/>
+  ${rec?`<image href="${recURL(s,opt.res||1)}" x="0" y="0" width="300" height="440" preserveAspectRatio="none" opacity="${op}"/>`:''}
   ${flaky?`<image href="${flakeURL(s,opt.res||1)}" x="0" y="0" width="300" height="440" preserveAspectRatio="none" opacity="${tr?.6:1}"/>`:''}
   ${steps}
   <rect x="0" y="0" width="300" height="440" fill="url(#gs${u})"/>
@@ -704,7 +740,7 @@ function chipSVG(s,u,opt={}){
   ${tr?`<path d="${BODY}" fill="none" stroke="${s.hex}" stroke-opacity=".75" stroke-width="9"/>`:''}
   ${opt.label===false?'':`<rect x="222" y="116" width="52" height="180" rx="9" fill="#fff" fill-opacity=".09" stroke="${ink}" stroke-opacity=".5"/>
   <g transform="translate(262 126) rotate(90)" fill="${ink}" font-family="Inter,sans-serif" font-size="9.6">
-   <text x="0" y="0">Color: ${esc(s.code||'—')}</text><text x="0" y="13">${esc(s.date||'')} / Pantone ${esc(s.pms)}</text><text x="0" y="26">${esc(FINS.find(f=>f[0]===s.finish)[1]+' · '+glossWord(s.gloss))}</text></g>`}
+   <text x="0" y="0">Color: ${esc(s.code||'—')}</text><text x="0" y="13">${esc(s.date||'')} / Pantone ${esc(s.pms)}</text><text x="0" y="26">${esc(finWord(s)+' · '+glossWord(s.gloss))}</text></g>`}
  </g>
  <path d="${BODY}" fill="none" stroke="${dark}" stroke-opacity=".55" stroke-width="1.4"/>`;
  return `<svg viewBox="-6 0 318 452" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Chip in Pantone ${esc(s.pms)}, ${esc(finName(s))}">${defs}${parts}</svg>`}
@@ -732,19 +768,190 @@ function envRefl(s,u,zt,g,met){if(g<=.02)return '';const sh=-(s.tilt||0)*.6,bl=(
  const tint=met?`<rect x="0" y="0" width="300" height="440" fill="${s.hex}" style="mix-blend-mode:multiply" opacity=".55"/>`:'';
  return defs+`<g clip-path="url(#es${u})" filter="url(#eb${u})" style="mix-blend-mode:screen" opacity="${op.toFixed(2)}">${scene}${tint}</g>`+
   (zt<440?`<g clip-path="url(#ex${u})" filter="url(#et${u})" style="mix-blend-mode:screen" opacity="${(op*.22).toFixed(2)}">${scene}</g>`:'')}
+const finWord=s=>{const f=FINS.find(f=>f[0]===s.finish)[1];return recOn(s)?'Recycled '+f.toLowerCase():f};
 function finName(s){const T=texOf(s.tex);let f=FINS.find(f=>f[0]===s.finish)[1];if(s.finish==='metallic'||s.finish==='pearl'){const F={...FDEF,...(s.flake||{})};f+=FLK[F.type].paint?' (painted metallic)':` (${FLK[F.type].n.toLowerCase()}, ${F.size} size, ${F.density}% load)`}
+ if(recOn(s)){const R=s.rec;f=`Recycled ${f.charAt(0).toLowerCase()+f.slice(1)} (${R.chips.length} chip colour${R.chips.length===1?'':'s'}, ${R.load}% chips, ${R.pcr}% ${R.resin})`}
  return `${f} · ${glossWord(s.gloss)} · ${T.k==='none'||s.zone==='none'?'no texture':T.name+' '+s.depth+'%'}`}
 const glossWord=g=>g<20?'matte':g<50?'satin':g<80?'semi-gloss':'high gloss';
 function depthSpec(a){const vdi=Math.round(12+a*.33),ra=.1*10**(vdi/20);
  const spi=a<4?'A-2 polish':a<14?'B-1 600 paper':a<28?'C-1 600 stone':a<52?'D-1 glass bead':a<78?'D-2 #240 oxide':'D-3 #24 oxide';
  return {vdi,ra,spi}}
 
+/* ---------- recycled material ---------- */
+// Recycled plastic: chips of other colours (regrind flakes, granules, shards) dispersed in a base resin, plus the resin's own
+// mottling, flow marbling and dark contaminant specks. The base resin is the chip's Pantone. Sizes are in chip units (MMU per mm).
+const RDEF={on:false,preset:'',chips:[],load:18,size:50,svar:50,shape:50,edge:10,dS:70,dM:25,dD:5,clar:45,dblur:35,cvar:30,stretch:0,flow:0,swirl:30,mottle:20,marble:0,specks:12,seed:1,pcr:30,src:'pc',resin:'PP'};
+const RSRC=[['pc','Post-consumer'],['pi','Post-industrial'],['ob','Ocean-bound']],RRES=['PP','HDPE','ABS','PC','PET','PS','PA'];
+const recMM=v=>.15*Math.pow(60,v/100);
+const fmm=m=>(m<1?m.toFixed(2):m<3?m.toFixed(1):String(Math.round(m)))+' mm';
+const recShape=v=>v<15?'round granules':v<35?'granules':v<62?'angular flakes':v<85?'slivers':'long shards';
+const RSL={load:['Chip loading',0,70,v=>v+'% of the surface'],size:['Chip size',0,100,v=>'≈'+fmm(recMM(v))+' typical'],svar:['Size variation',0,100,v=>v<10?'even':v+'%'],
+ shape:['Chip shape (round to shard)',0,100,recShape],edge:['Chip edges',0,100,v=>v<20?'crisp':v<55?'soft':'melted'],
+ cvar:['Colour variability',0,100,v=>v<8?'none':v+'%'],
+ dS:['Surface chips',0,100,(v,R)=>dshr(v,R)+'% · crisp, at the skin'],dM:['Under the skin',0,100,(v,R)=>dshr(v,R)+'% · softened, slightly veiled'],dD:['Deep in the wall',0,100,(v,R)=>dshr(v,R)+'% · veiled by the resin'],
+ clar:['Resin clarity (how far you see in)',0,100,v=>v<25?'milky, deep chips fade out':v<60?'cloudy':v<85?'semi-clear':'clear'],dblur:['Depth blur',0,100,v=>v<8?'none':v+'%'],
+ stretch:['Flow stretch',0,100,v=>v?v+'%':'none, random angles'],flow:['Flow direction',-90,90,v=>(v>0?'+':'')+v+'°'],swirl:['Flow swirl',0,100,v=>v+'%'],
+ mottle:['Base mottling',0,100,v=>v<5?'none':v+'%'],marble:['Marbling streaks',0,100,v=>v<5?'none':v+'%'],specks:['Dark specks',0,100,v=>v<3?'none':v+'%'],pcr:['Recycled content',0,100,v=>v+'%']};
+const dshr=(v,R)=>Math.round(v/((R.dS+R.dM+R.dD)||1)*100);
+const RGRP=[['rg0',['load','size','svar','shape','edge','cvar']],['rgd',['dS','dM','dD','clar','dblur']],['rg1',['stretch','flow','swirl']],['rg2',['mottle','marble','specks']],['rg3',['pcr']]];
+// starting points, from common recycled looks. Colours snap to the nearest solid Pantone when applied.
+const RPRE=[
+ {id:'confetti',n:'White confetti',base:'#ECEDE9',gloss:30,chips:[['#A9C7EC',30],['#4F8FD6',14],['#F3CF45',12],['#E5553A',10],['#26282B',12]],load:9,size:52,svar:60,shape:52,edge:8,dS:35,dM:40,dD:25,clar:55,dblur:45,cvar:35,mottle:12,specks:4},
+ {id:'greyconf',n:'Grey confetti',base:'#C6C8C7',gloss:25,chips:[['#26282B',30],['#D4373A',16],['#14A3B0',16],['#F4C22F',16],['#3D63B8',22]],load:20,size:48,svar:55,shape:55,edge:6,dS:70,dM:25,dD:5,clar:40,dblur:30,cvar:30,mottle:15,specks:18},
+ {id:'sprinkle',n:'Dense sprinkle',base:'#F1EFEA',gloss:20,chips:[['#202124',45],['#C8102E',30],['#F08A24',15],['#1E3A6E',10]],load:52,size:42,svar:55,shape:55,edge:6,dS:90,dM:10,dD:0,clar:30,dblur:20,cvar:20,mottle:8,specks:0},
+ {id:'multi',n:'Multi fleck',base:'#6FA96B',gloss:25,chips:[['#F1F1EC',32],['#22252A',20],['#D93A3A',14],['#2E6FD1',18],['#F2C531',16]],load:30,size:30,svar:55,shape:55,edge:8,dS:60,dM:30,dD:10,clar:40,dblur:35,cvar:30,mottle:20,specks:10},
+ {id:'terrazzo',n:'Pastel terrazzo',base:'#E89780',gloss:35,chips:[['#F5F4EF',55],['#F0DDB8',15],['#9ED3C2',15],['#ABA8E2',15]],load:24,size:64,svar:65,shape:50,edge:4,dS:92,dM:8,dD:0,clar:30,dblur:20,cvar:15,mottle:10,specks:0},
+ {id:'wood',n:'Wood shard',base:'#3F7A68',gloss:30,chips:[['#A57A50',38],['#6B4A33',27],['#D3B489',22],['#1F4B40',13]],load:32,size:64,svar:60,shape:92,edge:6,dS:88,dM:12,dD:0,clar:30,dblur:20,cvar:45,mottle:18,specks:6},
+ {id:'streak',n:'Streaked sheet',base:'#2A2C33',gloss:40,chips:[['#ECEAE4',28],['#F07A5E',16],['#F2C85C',14],['#5B8ED6',24],['#6CC08F',18]],load:40,size:52,svar:60,shape:72,edge:22,dS:55,dM:35,dD:10,clar:45,dblur:40,cvar:30,stretch:78,flow:-28,swirl:40,mottle:10,specks:0},
+ {id:'frost',n:'Frosted streak',base:'#E9E7E3',fin:'translucent',opacity:62,gloss:45,chips:[['#24262A',20],['#E03C31',20],['#00A0DC',22],['#FFD100',18],['#F29BB8',20]],load:34,size:66,svar:55,shape:60,edge:55,dS:20,dM:45,dD:35,clar:62,dblur:70,cvar:25,stretch:58,flow:-12,swirl:22,mottle:6,specks:0},
+ {id:'fleck',n:'Fine fleck',base:'#A8BEA4',gloss:20,chips:[['#F3F3EE',82],['#7D997A',18]],load:7,size:14,svar:50,shape:46,edge:8,dS:50,dM:35,dD:15,clar:45,dblur:40,cvar:15,mottle:22,specks:4},
+ {id:'foam',n:'Foam confetti',base:'#2D5E9B',gloss:15,chips:[['#3FD26F',82],['#A6E85F',18]],load:13,size:62,svar:40,shape:50,edge:6,dS:80,dM:20,dD:0,clar:30,dblur:20,cvar:15,mottle:15,specks:0},
+ {id:'dark',n:'Dark speckle',base:'#25262A',gloss:30,chips:[['#4C62D8',45],['#7C6BD9',30],['#8E9194',25]],load:16,size:40,svar:55,shape:55,edge:8,dS:50,dM:35,dD:15,clar:50,dblur:40,cvar:25,mottle:8,specks:0},
+ {id:'milky',n:'Milky impregnated',base:'#ECEAEF',gloss:35,chips:[['#2B2F3A',30],['#6C8FD9',22],['#9B7BD0',18],['#E2556B',15],['#6CC08F',15]],load:28,size:40,svar:60,shape:58,edge:10,dS:22,dM:35,dD:43,clar:55,dblur:60,cvar:30,mottle:10,specks:30},
+ {id:'clear',n:'Clear regrind',base:'#D9D6CF',fin:'translucent',opacity:30,gloss:70,chips:[['#26282B',35],['#D22630',15],['#3D63B8',20],['#F2F2EE',20],['#8E9194',10]],load:16,size:50,svar:60,shape:60,edge:10,dS:35,dM:35,dD:30,clar:75,dblur:45,cvar:30,mottle:5,specks:20},
+ {id:'ocean',n:'Ocean-bound',base:'#5E7C8C',gloss:25,chips:[['#E9ECEA',35],['#1C3F6E',25],['#13A1A6',25],['#F2B134',15]],load:18,size:55,svar:65,shape:58,edge:12,dS:55,dM:30,dD:15,clar:40,dblur:35,cvar:40,mottle:30,marble:30,specks:20,src:'ob',resin:'HDPE'}];
+const RSPK=['#231F1C','#2E2A26','#3B342C','#1A1A1B','#4A4038'].map(h=>hexRgb(h).map(lin));
+const recOn=s=>!!(s&&s.rec&&s.rec.on);
+function normRec(o){if(o)o.rec={...RDEF,...(o.rec||{}),chips:((o.rec&&o.rec.chips)||[]).map(c=>({...c}))};return o}
+// one chip: a convex polygon (the intersection of V half-planes) stretched to its aspect and turned to its angle. Kept as world-space
+// edge normals and offsets, so a pixel's signed distance to the edge is min(e - n·d): exact inside, cheap, and soft edges come free.
+function recPoly(i,sd,x,y,rad,V,irr,jit,ax,ay,rot,col,z,soft,a){
+ const NX=new Float32Array(V),NY=new Float32Array(V),E=new Float32Array(V),ph=h2(i,991,sd)*6.2832,cr=Math.cos(rot),sr=Math.sin(rot),U=[],D=[];
+ for(let j=0;j<V;j++){U.push(ph+(j+(h2(i,j,sd+1)-.5)*jit)*6.2832/V);D.push(1-irr*h2(i,j,sd+2)*.6)}
+ let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
+ for(let j=0;j<V;j++){const c=Math.cos(U[j]),s=Math.sin(U[j]),mx=c/(ax*rad),my=s/(ay*rad),ml=Math.hypot(mx,my),nx=mx/ml,ny=my/ml;
+  NX[j]=nx*cr-ny*sr;NY[j]=nx*sr+ny*cr;E[j]=D[j]/ml;
+  // corner between this edge and the next, for a tight bounding box
+  const k=(j+1)%V,c2=Math.cos(U[k]),s2=Math.sin(U[k]),det=c*s2-s*c2;if(Math.abs(det)<1e-4)continue;
+  const px=(D[j]*s2-D[k]*s)/det*ax*rad,py=(c*D[k]-c2*D[j])/det*ay*rad,wx=px*cr-py*sr,wy=px*sr+py*cr;
+  if(wx<x0)x0=wx;if(wx>x1)x1=wx;if(wy<y0)y0=wy;if(wy>y1)y1=wy}
+ return {x,y,NX,NY,E,bx0:x0,bx1:x1,by0:y0,by1:y1,c:col,z,sp:soft,a}}
+let RPC={key:'',v:[]};
+function recParts(R){const key=JSON.stringify([R.chips,R.load,R.size,R.svar,R.shape,R.edge,R.dS,R.dM,R.dD,R.clar,R.dblur,R.cvar,R.stretch,R.flow,R.swirl,R.specks,R.seed]);if(RPC.key===key)return RPC.v;
+ const sd=(R.seed|0)+1,r=rng(7919+sd*104729),X0=-10,X1=310,Y0=-10,Y1=450,AR=(X1-X0)*(Y1-Y0);
+ const med=recMM(R.size)*MMU/2,sg=.1+R.svar/100*.7,sh=R.shape/100,st=R.stretch/100,cv=R.cvar/100,fa=R.flow*Math.PI/180,sw=R.swirl/100,edge=R.edge/100;
+ // depth mixer: each chip sits in one of three layers of the wall (at the skin, just under it, deep), by the mixer's shares.
+ // Resin clarity sets how fast depth veils a chip toward the resin colour; depth blur how soft deep chips go (out of focus,
+ // light scattered on the way through). This is what gives an impregnated look rather than speckles printed on the surface.
+ const wS=R.dS,wM=R.dM,wT=(R.dS+R.dM+R.dD)||1,kc=.4+4.4*(1-R.clar/100),bl=R.dblur/100,any=R.dS+R.dM+R.dD>0;
+ const zAt=(q,t)=>{q*=wT;return !any||q<wS?t*.05:q<wS+wM?.15+t*.35:.55+t*.45};
+ const veil=z=>1-Math.exp(-Math.max(0,z-.05)*kc);
+ const live=R.chips.filter(c=>c.amt>0),tot=live.reduce((a,c)=>a+c.amt,0);
+ // each chip colour gets a spread of variants (colour variability): recycled regrind is never one exact colour
+ const pals=live.map((c,ci)=>{const [L,C,h]=labLch(hexLab(c.hex)),rr=rng(331+ci*97+sd),v=[];for(let j=0;j<10;j++){const q=j?lchHex([Math.max(0,Math.min(100,L+(rr()-.5)*cv*22)),Math.max(0,C*(1+(rr()-.5)*cv*.7)),(h+(rr()-.5)*cv*30+360)%360]):c.hex;v.push(hexRgb(q).map(lin))}return {w:c.amt/tot,v}});
+ // Loading is the share of the surface the chips cover, overlaps included: n = -ln(1 - load) x area / mean chip area
+ const elM=1+.15*Math.min(1,sh*2)+Math.pow(Math.max(0,(sh-.6)/.4),1.3)*4,str=(1+st*4.5)/(1+st*.8);
+ const aM=Math.PI*med*med*Math.exp(2*sg*sg)*Math.sqrt(elM)*str*.92;
+ const n=pals.length?Math.min(160000,Math.round(-Math.log(1-Math.min(.95,R.load/100))*AR/aM)):0;
+ const ns=Math.round(R.specks/100*1100*AR/(320*460)),out=[];
+ const flowAt=(x,y)=>fa+sw*(vnoise(x/85+sd*1.7,y/85+3.3)-.5)*3.4;
+ const V0=sh<.25?12-Math.round(sh/.25*5):0,irr=.04+.5*Math.min(1,sh/.5),jit=sh<.25?.3*sh/.25:.42;
+ for(let i=0;i<n;i++){
+  const x=X0+r()*(X1-X0),y=Y0+r()*(Y1-Y0),g=(r()+r()+r()-1.5)*2,rad=Math.max(.3,Math.min(70,med*Math.exp(sg*g)));
+  let q=r(),p=pals[0];for(const P of pals){if(q<P.w){p=P;break}q-=P.w}
+  const col=p.v[Math.floor(r()*p.v.length)],rv=r(),re=r(),ra=r(),rz=r();
+  const V=V0||4+Math.floor(rv*(sh<.7?4:3));
+  const el=1+.3*re*Math.min(1,sh*2)+Math.pow(Math.max(0,(sh-.6)/.4),1.3)*(1.5+5*re);
+  const ax=Math.pow(el,.75)*(1+st*4.5),ay=Math.pow(el,-.25)/(1+st*.8);
+  const rot=st>0?flowAt(x,y)+(ra-.5)*Math.PI*Math.pow(1-st,2):ra*Math.PI,z=zAt(rz,(rz*7.31)%1),vz=veil(z);
+  out.push(recPoly(i,sd,x,y,rad,V,irr,jit,ax,ay,rot,col,vz,(edge*.8+z*bl*1.4)*rad*Math.min(ax,ay)+z*bl*.5*MMU,1-.3*vz))}
+ // dark specks: burnt or contaminant particles that recycled resin carries, small and angular
+ for(let i=0;i<ns;i++){const x=X0+r()*(X1-X0),y=Y0+r()*(Y1-Y0),rad=(.08+.16*r()*r())*MMU,col=RSPK[Math.floor(r()*RSPK.length)],q=r(),z=zAt(q,(q*7.31)%1),el=1+.8*r();
+  out.push(recPoly(n+i,sd+7,x,y,rad,5,.5,.42,Math.pow(el,.75),Math.pow(el,-.25),r()*Math.PI,col,veil(z),(edge*.5+z*bl*1.2)*rad+z*bl*.4*MMU,1-.3*veil(z)))}
+ out.sort((a,b)=>b.z-a.z);RPC={key,v:out};return out}
+// the material as albedo (linear light) over a W x H window: pixel (px,py) is chip point (px/sc + ox, py/sc + oy).
+// A holds the colour the eye sees (resin with its mottling and marbling, chips over it), PA how much of each pixel is chip.
+function recBuf(R,hex,W,H,sc,ox,oy){
+ const N=W*H,A=new Float32Array(N*3),PA=new Float32Array(N),base=hexRgb(hex).map(lin),sd=(R.seed|0)+1;
+ const mo=R.mottle/100,ma=R.marble/100,fa=R.flow*Math.PI/180,sw=R.swirl/100,ca=Math.cos(fa),sa=Math.sin(fa);
+ const mc=R.chips.length?hexRgb(R.chips[0].hex).map(lin):base.map(c=>c+(1-c)*.35);
+ // resin: low-frequency clouding from uneven melt blending, and thin marbling streaks that follow the flow
+ for(let py=0;py<H;py++){const v=(py+.5)/sc+oy;for(let px=0;px<W;px++){const u=(px+.5)/sc+ox,i=py*W+px,j=i*3;
+  let f=0,k=0;if(mo>0)f=(vnoise(u/36+sd*1.3,v/36+5.1)*.65+vnoise(u/12+9.7,v/12+sd*.7)*.35-.5)*mo;
+  let dk=0;if(ma>0){const w=sw*((vnoise(u/70+sd+2,v/70+11)-.5)*10+(vnoise(u/31+1,v/31+sd+4)-.5)*4)+(vnoise(u/18+4,v/18+sd)-.5)*(.5+1.5*sw),
+    q=(-u*sa+v*ca)/(44*(.7+.6*vnoise(u/140+3,v/140+sd)))+w,s=Math.sin(q*6.2832),pt=Math.max(0,Math.min(1,(vnoise(u/48+7,v/48+sd)-.22)*2.2)),th=.25+.6*vnoise(u/26+2,v/26+sd+9);
+   if(s>th)k=ma*.75*sstep(th,th+.3,s)*pt;else if(s<-.55)dk=ma*.16*sstep(.55,.95,-s)*pt}
+  for(let c=0;c<3;c++)A[j+c]=Math.max(0,(base[c]*(1+.6*f)*(1-dk)+.025*f)*(1-k)+mc[c]*k)}}
+ for(const p of recParts(R)){
+  const s=Math.max(.9/sc,p.sp),isp=1/s,m=s*.5+1/sc;
+  const x0=Math.max(0,Math.floor((p.x+p.bx0-m-ox)*sc)),x1=Math.min(W-1,Math.ceil((p.x+p.bx1+m-ox)*sc)),y0=Math.max(0,Math.floor((p.y+p.by0-m-oy)*sc)),y1=Math.min(H-1,Math.ceil((p.y+p.by1+m-oy)*sc));
+  if(x0>x1||y0>y1)continue;
+  // chips below the skin read through resin: veiled toward the resin colour (p.z is the veil) and softer
+  const z=p.z,c0=p.c[0]*(1-z)+base[0]*z,c1=p.c[1]*(1-z)+base[1]*z,c2=p.c[2]*(1-z)+base[2]*z,V=p.E.length,NX=p.NX,NY=p.NY,E=p.E;
+  for(let py=y0;py<=y1;py++){const dy=(py+.5)/sc+oy-p.y;for(let px=x0;px<=x1;px++){const dx=(px+.5)/sc+ox-p.x;
+   let d=1e9;for(let j=0;j<V;j++){const e=E[j]-NX[j]*dx-NY[j]*dy;if(e<d){d=e;if(d*isp+.5<=0)break}}
+   let cov=d*isp+.5;if(cov<=0)continue;if(cov>1)cov=1;
+   const a=cov*p.a,q=1-a,i=py*W+px,j=i*3;A[j]=A[j]*q+c0*a;A[j+1]=A[j+1]*q+c1*a;A[j+2]=A[j+2]*q+c2*a;PA[i]=PA[i]*q+a}}}
+ return {A,PA}}
+const RECBC=new Map();
+function recBufC(s,W,H,sc,ox,oy){const key=JSON.stringify([s.rec,s.hex,W,H,sc,ox,oy]);let b=RECBC.get(key);
+ if(!b){b=recBuf(s.rec,s.hex,W,H,sc,ox,oy);if(RECBC.size>2)RECBC.delete(RECBC.keys().next().value);RECBC.set(key,b)}return b}
+const RIMG=new Map();
+function recURL(s,res){const key=JSON.stringify([s.rec,s.hex,res]);if(RIMG.has(key))return RIMG.get(key);
+ const W=Math.round(300*res),H=Math.round(440*res),B=recBuf(s.rec,s.hex,W,H,res,0,0),c=document.createElement('canvas');c.width=W;c.height=H;
+ const x=c.getContext('2d'),im=x.createImageData(W,H),D=im.data;
+ for(let i=0;i<W*H;i++){const j=i*3,o=i*4;D[o]=255*gam(Math.min(1,B.A[j]));D[o+1]=255*gam(Math.min(1,B.A[j+1]));D[o+2]=255*gam(Math.min(1,B.A[j+2]));D[o+3]=255}
+ x.putImageData(im,0,0);const u=c.toDataURL('image/png');if(RIMG.size>12)RIMG.delete(RIMG.keys().next().value);RIMG.set(key,u);return u}
+function drawRecLoupe(){const cv=$('rloupe');if(!cv||!recOn(S)||cv.offsetParent===null)return;const W=cv.width,H=cv.height,sc=4,ox=150-W/sc/2,oy=250-H/sc/2;
+ const B=recBuf(S.rec,S.hex,W,H,sc,ox,oy),ctx=cv.getContext('2d'),im=ctx.createImageData(W,H),D=im.data;
+ for(let py=0;py<H;py++)for(let px=0;px<W;px++){const i=py*W+px,j=i*3,o=i*4,l=1.06-.12*px/W-.05*py/H;
+  D[o]=255*gam(Math.min(1,B.A[j]*l));D[o+1]=255*gam(Math.min(1,B.A[j+1]*l));D[o+2]=255*gam(Math.min(1,B.A[j+2]*l));D[o+3]=255}
+ ctx.putImageData(im,0,0);
+ const L=5*MMU*sc,dark=hexLab(S.hex)[0]>55;ctx.fillStyle=dark?'rgba(0,0,0,.72)':'rgba(255,255,255,.85)';ctx.fillRect(14,H-18,L,4);ctx.fillRect(14,H-24,2,10);ctx.fillRect(14+L-2,H-24,2,10);
+ ctx.font='600 15px Inter,sans-serif';ctx.fillText('5 mm',22+L,H-12)}
+// the depth mixer's cross-section: a slice of the wall with sample chips at their depths, veiled and blurred as the renderer does
+function drawRecSect(){const cv=$('rsect');if(!cv||!recOn(S)||cv.offsetParent===null)return;const R=S.rec,dpr=window.devicePixelRatio||1,W=Math.max(200,cv.clientWidth||320),H=132,t0=24,t1=H-22,base=hexRgb(S.hex);
+ if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr)}const ctx=cv.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);
+ ctx.clearRect(0,0,W,H);const L=hexLab(S.hex)[0],ink=getComputedStyle(cv).color||'#888';
+ ctx.fillStyle=S.hex;ctx.globalAlpha=S.finish==='translucent'?.55:1;ctx.fillRect(0,t0,W,t1-t0);ctx.globalAlpha=1;
+ const kc=.4+4.4*(1-R.clar/100),bl=R.dblur/100,wT=(R.dS+R.dM+R.dD)||1,any=R.dS+R.dM+R.dD>0,r=rng(77+(R.seed|0)),cs=R.chips.filter(c=>c.amt>0),tot=cs.reduce((a,c)=>a+c.amt,0)||1;
+ const len=Math.max(4,Math.min(46,recMM(R.size)*13));
+ for(let i=0;i<Math.round(W/4)&&cs.length;i++){const q=r()*wT,t=r(),z=!any||q<R.dS?t*.05:q<R.dS+R.dM?.15+t*.35:.55+t*.45,v=1-Math.exp(-Math.max(0,z-.05)*kc);
+  let w=r()*tot,c=cs[0];for(const k of cs){if(w<k.amt){c=k;break}w-=k.amt}
+  const rgb=hexRgb(c.hex).map((x,j)=>Math.round(x*(1-v)+base[j]*v)),x=r()*W,y=t0+3+z*(t1-t0-6),l=len*(.5+r());
+  ctx.filter=z*bl>.05?`blur(${(z*bl*2.5).toFixed(1)}px)`:'none';ctx.strokeStyle=`rgb(${rgb})`;ctx.lineWidth=2.5;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(x-l/2,y);ctx.lineTo(x+l/2,y);ctx.stroke()}
+ ctx.filter='none';ctx.strokeStyle='rgba(255,255,255,.85)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,t0);ctx.lineTo(W,t0);ctx.stroke();
+ ctx.fillStyle=ink;ctx.font='600 12px Inter,sans-serif';ctx.fillText('Seen from this side (the skin)',2,15);ctx.fillText('Back of the 2 mm wall',2,H-6);
+ ctx.textAlign='right';ctx.font='11px Inter,sans-serif';ctx.fillStyle=L>55?'rgba(0,0,0,.6)':'rgba(255,255,255,.75)';
+ [[.04,'surface'],[.33,'under the skin'],[.8,'deep']].forEach(([z,s])=>ctx.fillText(s,W-8,t0+8+z*(t1-t0-12)));ctx.textAlign='left'}
+function recRows(R){const tot=R.chips.reduce((a,c)=>a+Math.max(0,c.amt),0)||1,src=(RSRC.find(x=>x[0]===R.src)||RSRC[0])[1];
+ return [['Recycled material'],['Content',`${R.pcr}% ${src.toLowerCase()} ${R.resin}`],
+  ['Chips',R.chips.length?`${R.load}% loading · ≈${fmm(recMM(R.size))} ${recShape(R.shape)}${R.svar>=10?` · ±${R.svar}% size`:''}`:'No chip colours yet'],
+  ...R.chips.filter(c=>c.amt>0).map((c,i)=>[`Chip colour ${i+1}`,`Pantone ${c.pms} · ${c.hex} · ${Math.round(c.amt/tot*100)}% of chips`]),
+  ['Chip look',`${RSL.edge[3](R.edge)} edges · colour variability ${R.cvar}%`],
+  ['Depth mix',`${dshr(R.dS,R)}% surface · ${dshr(R.dM,R)}% under the skin · ${dshr(R.dD,R)}% deep · clarity ${R.clar}% · blur ${R.dblur}%`],
+  ...(R.stretch?[['Flow',`stretch ${R.stretch}% at ${R.flow}° · swirl ${R.swirl}%`]]:[]),
+  ['Resin',`mottling ${R.mottle}% · marbling ${R.marble}% · dark specks ${R.specks}%`],['Chip layout','#'+R.seed]]}
+const recSnap=(h,amt)=>{const e=solidNear(hexLab(h),1)[0].e;return {hex:e.hex.toUpperCase(),pms:e.code,amt}};
+function recPreset(id){const p=RPRE.find(x=>x.id===id);if(!p)return;const {id:_i,n:_n,base,fin,opacity,gloss,chips,...q}=p,e=solidNear(hexLab(base),1)[0].e;
+ S.hex=e.hex.toUpperCase();S.pms=e.code;if(fin)S.finish=fin;else if(S.finish!=='solid')S.finish='solid';if(opacity!=null)S.opacity=opacity;if(gloss!=null)S.gloss=gloss;
+ S.rec={...RDEF,pcr:S.rec.pcr,src:S.rec.src,resin:S.rec.resin,...q,on:true,preset:id,seed:S.rec.seed,chips:chips.map(([h,a])=>recSnap(h,a))}}
+// a photo palette as a recycled swatch: the first colour is the base resin, the rest are the chips
+function recFromPal(){const cs=PAL.chips;if(!cs.length)return false;const [b,...rest]=cs.length>1?cs:[null,...cs];
+ if(b){S.hex=b.hex.toUpperCase();S.pms=b.pms}const n=rest.length;
+ S.rec={...S.rec,on:true,preset:'',chips:rest.slice(0,5).map(c=>({hex:c.hex.toUpperCase(),pms:c.pms,amt:Math.round(100/n)}))};return true}
+function recShare(){const R=S.rec,tot=R.chips.reduce((a,c)=>a+Math.max(0,c.amt),0)||1;
+ R.chips.forEach((c,i)=>{const el=$('rsh'+i);if(el)el.textContent=Math.round(c.amt/tot*100)+'% of chips'});
+ $('rshare').textContent=R.chips.length?`${R.chips.length} of 5`:''}
+function renderRec(){const R=S.rec,on=!!R.on;$('recon').setAttribute('aria-pressed',on);$('recon').textContent=on?'On':'Off';$('recbody').hidden=!on;
+ $('recp').classList.toggle('on',on);if(!on)return;
+ $('rpre').innerHTML=RPRE.map(p=>`<button data-rp="${p.id}" aria-pressed="${R.preset===p.id}">${p.n}</button>`).join('');
+ $('rchips').innerHTML=R.chips.length?R.chips.map((c,i)=>`<div class="rch"><label class="rsw" style="background:${c.hex}" title="Pick a colour, it snaps to the nearest solid Pantone"><input type="color" value="${c.hex.toLowerCase()}" data-rc="${i}" aria-label="Chip colour ${i+1}"></label>
+  <div class="rcm"><input type="text" value="${esc(c.pms)}" data-rcode="${i}" aria-label="Pantone code for chip colour ${i+1}" spellcheck="false" autocomplete="off"><small id="rsh${i}"></small></div>
+  <input type="range" min="0" max="100" value="${c.amt}" data-ra="${i}" aria-label="Amount of chip colour ${i+1}"><button class="rx" data-rx="${i}" aria-label="Remove chip colour ${i+1}">×</button></div>`).join('')
+  :'<p class="pnote">No chip colours yet. Add one, or pick a starting point.</p>';
+ $('radd').disabled=R.chips.length>=5;$('rfrom').disabled=!PAL.chips.length;
+ for(const k in RSL){const el=$('rs-'+k);if(el&&+el.value!==R[k])el.value=R[k];$('rv-'+k).textContent=RSL[k][3](R[k],R)}
+ $('rsrc').innerHTML=RSRC.map(([k,n])=>`<button data-rsrc="${k}" aria-pressed="${R.src===k}">${n}</button>`).join('');
+ $('rres').innerHTML=RRES.map(k=>`<button data-rres="${k}" aria-pressed="${R.resin===k}">${k}</button>`).join('');
+ recShare();drawRecLoupe();drawRecSect()}
+
 /* ---------- state ---------- */
 const now=new Date(),ym=`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}`;
-const DEF={hex:'#719949',pms:'7490 C',finish:'solid',tex:'ys20086a',depth:40,scale:100,gloss:85,opacity:55,zone:'band',steps:false,code:'CS-7490C-01',date:ym,flake:{...FDEF},tilt:0};
+const DEF={hex:'#719949',pms:'7490 C',finish:'solid',tex:'ys20086a',depth:40,scale:100,gloss:85,opacity:55,zone:'band',steps:false,code:'CS-7490C-01',date:ym,flake:{...FDEF},tilt:0,rec:{...RDEF}};
 const load=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v??d}catch(e){return d}};
 const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
-let S={...DEF,...load('csm.chip.v1',{})};S.flake={...FDEF,...(S.flake||{})};
+let S={...DEF,...load('csm.chip.v1',{})};S.flake={...FDEF,...(S.flake||{})};normRec(S);
 let UI={bd:'black',mode:'analogous',cat:null,...load('csm.ui.v1',{})};UI.spx={hex:'#719949',sat:85,r:12,f:'all',o:'near',follow:true,what:'',...(UI.spx||{})};if(UI.bd!=='white')UI.bd='black';
 const SEED=[
  {...DEF,id:'s1',hex:'#8A8D8F',pms:'877 C',finish:'metallic',flake:{...FDEF,type:'fine',size:30,density:80,sparkle:45,flop:55},tex:'ys20079a',depth:35,gloss:40,code:'SAMPLE-877',date:'2024-06',note:'Satin metallic silver'},
@@ -854,6 +1061,8 @@ function renderRT(s,k,live){
  const pnt=met&&FLK[F.type]&&FLK[F.type].paint,fk=F.flop/100;
  if((met||prl)&&!pnt){const key=JSON.stringify([s.flake,s.tilt,s.hex,s.finish,W,H]);FL=FLCACHE.get(key);
   if(!FL){FL=flakeBuf(s,k,W,H);if(FLCACHE.size>6)FLCACHE.delete(FLCACHE.keys().next().value);FLCACHE.set(key,FL)}}
+ // recycled material: chips, specks, mottling and marbling baked into the albedo, so the chip's shading, gloss and texture still apply
+ const RB=recOn(s)?recBufC(s,W,H,k,-6,0):null;
  for(let py=1;py<H-1;py++){const v=py/k;for(let px=1;px<W-1;px++){const i=py*W+px,cov=M.cov[i];const o=i*4;
    // drop shadow on the backdrop
    const sxp=px-Math.round(6*k),syp=py-Math.round(10*k);let sa=0;if(sxp>=0&&syp>=0)sa=M.shadow[syp*W+sxp]*(tr?.14+.3*s.opacity/100:.5);
@@ -885,6 +1094,7 @@ function renderRT(s,k,live){
     lobe=Math.min(3,.3*(.9*lob+.5*Math.pow(nz,pf)*ao)/(.9*flat+.5)+.7*shC*Math.pow(nz,.5+2*fk));
     if(pnt){lobe*=1+(vnoise(u*4+.3,v*4+.9)-.5)*.05;difK=0}else{const lw=FT.lob*(.5+.5*F.density/100)*(prl?.8:1);lobe*=lw*(prl?1:Math.max(.6,difK+.25));difK*=1-lw}}
    const fa=FL?FL[o+3]/255*fMix:0;
+   let b0=base[0],b1=base[1],b2=base[2],pa=0;if(RB){const j=i*3;pa=RB.PA[i];b0=RB.A[j];b1=RB.A[j+1];b2=RB.A[j+2]}
    // glinting flakes mirror the light: add them as light, not only as paint colour, so a glint reads as a crisp point
    let gk=0,f0=0,f1=0,f2=0;if(fa){f0=lin(FL[o]);f1=lin(FL[o+1]);f2=lin(FL[o+2]);const Lf=.2126*f0+.7152*f1+.0722*f2;if(Lf>.38)gk=(Lf-.38)*1.7/Lf*fa*sh*(.55+.45*nl)*(.3+.7*F.sparkle/100)}
    // gloss finishes: an untinted pure-white core in the brightest highlights
@@ -894,7 +1104,7 @@ function renderRT(s,k,live){
    let glare=0;if(glK>0){const e=1-nz;if(e>.012){const nxy=Math.hypot(nx,ny)||1,cf=(nx*lx+ny*ly)/(nxy*lxy),face=Math.max(0,cf),back=Math.max(0,-cf),fr2=Math.max(0,1-ro*2.2);
     const line=Math.exp(-(((e-.1)/.085)**2)),core=Math.exp(-(((e-.1)/.03)**2));
     glare=glK*fr2*(line*(.35+.65*face*face)*1.15+core*face*.6+line*back*.3+Math.min(1,e*1.8)*(.18+.35*face))*(inTex?.35:1)*(.3+.7*sh);if(glare>.97)glare=.97}}
-   for(let c=0;c<3;c++){const fc=c===0?f0:c===1?f1:f2,alb=fa?base[c]*(1-fa)+fc*fa*1.15:base[c];let val=alb*rel*difK+gk*fc+spec*tintM[c]*(prl&&c===2?1.08:1)+lobe*alb;if(val>.85)val=.85+.15*(1-Math.exp(-(val-.85)/.15));if(wcore>0)val+=(1-val)*wcore;if(glare>0)val+=(1-val)*glare;
+   for(let c=0;c<3;c++){const fc=c===0?f0:c===1?f1:f2,bc=c===0?b0:c===1?b1:b2,alb=fa?bc*(1-fa)+fc*fa*1.15:bc;let val=alb*rel*difK+gk*fc+spec*tintM[c]*(prl&&c===2?1.08:1)+lobe*alb;if(val>.85)val=.85+.15*(1-Math.exp(-(val-.85)/.15));if(wcore>0)val+=(1-val)*wcore;if(glare>0)val+=(1-val)*glare;
     if(c===0)r=val;else if(c===1)gg=val;else b=val}
    let al=1;
    if(tr){
@@ -911,6 +1121,8 @@ function renderRT(s,k,live){
      Tr=Math.exp(-sig[0]*L)*pass;Tg=Math.exp(-sig[1]*L)*pass;Tb=Math.exp(-sig[2]*L)*pass;
      const sc=hz*.85+w*.35+edge*.15,ln=line*.12;Ar=base[0]*rl*sc+ln;Ag=base[1]*rl*sc+ln;Ab=base[2]*rl*sc+ln}
     else{Ar=base[0]*rl*.5+.09;Ag=base[1]*rl*.5+.09;Ab=base[2]*rl*.5+.09}
+    if(pa>0){const q=1-pa*.94,w=1-pa,j=i*3;Tr*=q;Tg*=q;Tb*=q;
+     Ar=Ar*w+Math.max(0,b0-base[0]*w)*rl*.9;Ag=Ag*w+Math.max(0,b1-base[1]*w)*rl*.9;Ab=Ab*w+Math.max(0,b2-base[2]*w)*rl*.9}
     const sp=spec+(wcore>0?wcore*.8:0)+glare;Ar+=sp;Ag+=sp;Ab+=sp;
     if(TB){const j=i*3;TB.T[j]=Tr;TB.T[j+1]=Tg;TB.T[j+2]=Tb;TB.A[j]=Ar;TB.A[j+1]=Ag;TB.A[j+2]=Ab;TB.DX[i]=ddx*k;TB.DY[i]=ddy*k;TB.C[i]=cov;TB.SA[i]=sa}
     // static version for thumbnails and the first frame: one alpha and colour that reproduce the chip exactly over the backdrop it
@@ -930,7 +1142,7 @@ function renderRT(s,k,live){
  lx2.setTransform(k,0,0,k,6*k,0);lx2.beginPath();if(lx2.roundRect)lx2.roundRect(222,116,52,180,9);else lx2.rect(222,116,52,180);
  lx2.fillStyle='rgba(255,255,255,.06)';lx2.fill();lx2.strokeStyle=ink;lx2.globalAlpha=.5;lx2.lineWidth=.8;lx2.stroke();lx2.globalAlpha=1;
  lx2.translate(262,126);lx2.rotate(Math.PI/2);lx2.fillStyle=ink;lx2.font='9.6px Inter,sans-serif';
- lx2.fillText('Color: '+(s.code||'—'),0,0);lx2.fillText((s.date||'')+' / Pantone '+s.pms,0,13);lx2.fillText(FINS.find(f=>f[0]===s.finish)[1]+' · '+glossWord(s.gloss),0,26);
+ lx2.fillText('Color: '+(s.code||'—'),0,0);lx2.fillText((s.date||'')+' / Pantone '+s.pms,0,13);lx2.fillText(finWord(s)+' · '+glossWord(s.gloss),0,26);
  ctx.drawImage(lc,0,0);
  if(TB){const LD=lx2.getImageData(0,0,W,H).data;
   for(let i=0;i<N;i++){const o=i*4,la=LD[o+3]/255;if(!la||TB.C[i]<=0)continue;const j=i*3;
@@ -962,7 +1174,7 @@ function trFrame(ts){trRAF=0;const hol=$('chip');if(S.finish!=='translucent'){ho
    const r=(bg*B.T[j]+a0)*c+bg0*(1-c),g=(bg*B.T[j+1]+a1)*c+bg0*(1-c),b=(bg*B.T[j+2]+a2)*c+bg0*(1-c);
    O[q]=GLUT[r>=1?4096:(r*4096)|0];O[q+1]=GLUT[g>=1?4096:(g*4096)|0];O[q+2]=GLUT[b>=1?4096:(b*4096)|0];O[q+3]=255}}
  cv.getContext('2d').putImageData(trImg,x0,y0)}
-function rtURL(s,k){const key=JSON.stringify([s.hex,s.pms,s.finish,s.tex,s.depth,s.scale,s.gloss,s.opacity,s.zone,s.steps,s.code,s.date,s.flake,s.tilt,s.lh,s.finish==='translucent'?s._bd||'white':'',k]);
+function rtURL(s,k){const key=JSON.stringify([s.hex,s.pms,s.finish,s.tex,s.depth,s.scale,s.gloss,s.opacity,s.zone,s.steps,s.code,s.date,s.flake,s.tilt,s.lh,recOn(s)?s.rec:0,s.finish==='translucent'?s._bd||'white':'',k]);
  if(RTIMG.has(key))return RTIMG.get(key);let u='';try{u=renderRT(s,k).toDataURL('image/png')}catch(e){u=''}
  if(RTIMG.size>60)RTIMG.delete(RTIMG.keys().next().value);RTIMG.set(key,u);return u}
 let rtT=0;
@@ -1011,6 +1223,7 @@ function renderSpecs(lab){const rgb=hexRgb(S.hex),pe=LIB.find(e=>e.code===S.pms)
  const rows=[['Color'],['Pantone',S.pms+(pe&&pe.est?' (unverified value)':'')+(d>=.05?` · ΔE ${d.toFixed(2)}`:'')],['HEX',S.hex],['RGB',rgb.join(', ')],['L*a*b*',lab.map(v=>v.toFixed(1)).join(', ')],
   ['Finish'],['Type',FINS.find(f=>f[0]===S.finish)[1]+(S.finish==='translucent'?` · ${S.opacity}% opacity`:'')],['Gloss',`${S.gloss}% · ${glossWord(S.gloss)}`],
   ...(fl&&FLK[F.type].paint?[['Metallic','Painted metallic · fine aluminium pigment, no visible flake'],['Flop',`${F.flop}% · light ${(S.tilt>0?'+':'')+Math.round((S.tilt||0)*.4)}°`]]:fl?[['Flake',`${FLK[F.type].n} · ≈${Math.round((8+F.size*.9)*FLK[F.type].sz)} µm`],['Loading',`${F.density}% · sparkle ${F.sparkle}%`],['Flop',`${F.flop}% · light ${(S.tilt>0?'+':'')+Math.round((S.tilt||0)*.4)}°`],['Flake tint',F.tint]]:[]),
+  ...(recOn(S)?recRows(S.rec):[]),
   ['Texture'],['Pattern',T.k==='none'||S.zone==='none'?'None (polished)':`${T.cat} · ${T.name}`],
   ...(T.k==='none'||S.zone==='none'?[]:[['Depth',`${S.depth}% · VDI ${sp.vdi} · Ra ${sp.ra<1?sp.ra.toFixed(2):sp.ra.toFixed(1)} µm`],['SPI equiv.',sp.spi],['Scale',S.scale+'%'],['Zone',ZONES.find(z=>z[0]===S.zone)[1]]]),
   ['Wall',S.finish==='translucent'?'2.0 mm wall, 3.0 mm textured cap':'2.0 mm nominal, rounded edges'],
@@ -1152,7 +1365,7 @@ function renderBoard(){setBBD();const it=B.items;$('bname').value=B.name;$('bcou
  document.body.dataset.bd=UI.bd}
 let bJob=0;function fillBoardImgs(){const job=++bJob,imgs=[...document.querySelectorAll('img.bimg')];
  const step=()=>{if(job!==bJob)return;const im=imgs.shift();if(!im)return;const x=B.items[+im.dataset.bi];if(x){const u=UI.rt==='fast'?'':rtURL({...x,_bd:UI.bbd==='black'?'black':'white'},.6);if(u)im.src=u;else im.outerHTML=chipSVG(x,'b'+im.dataset.bi)}setTimeout(step,0)};setTimeout(step,30)}
-function renderAll(src){renderChip();renderMatch(src);renderSpx();renderTex();renderFamily();save('csm.chip.v1',S)}
+function renderAll(src){renderChip();renderMatch(src);renderSpx();renderTex();renderRec();renderFamily();save('csm.chip.v1',S)}
 const saveB=()=>{save('csm.board.v1',B);renderBoard()};
 
 /* ---------- events ---------- */
@@ -1201,6 +1414,27 @@ $('rmode').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
 $('ftype').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.flake={...S.flake,type:b.dataset.ft};renderAll();commit()});
 $('ftints').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.flake={...S.flake,tint:b.dataset.tint};renderAll();commit()});
 $('ftints').addEventListener('input',e=>{if(e.target.id==='ftc'){S.flake={...S.flake,tint:e.target.value.toUpperCase()};flive()}});
+// recycled material panel
+RGRP.forEach(([g,ks])=>{$(g).insertAdjacentHTML('beforeend',ks.map(k=>{const [n,a,b]=RSL[k];return `<div class="sl"><div><span>${n}</span><span id="rv-${k}"></span></div><input id="rs-${k}" type="range" min="${a}" max="${b}" step="1" aria-label="${n}"></div>`}).join(''))});
+const rlive=()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{renderChip();drawRecLoupe()})};
+const setR=(o,keep)=>{S.rec={...S.rec,...o};if(!keep)S.rec.preset=''};
+$('recon').addEventListener('click',()=>{const on=!S.rec.on;setR({on},true);if(on&&!S.rec.chips.length)S.rec.chips=RPRE[1].chips.map(([h,a])=>recSnap(h,a));renderAll();commit()});
+Object.keys(RSL).forEach(k=>$('rs-'+k).addEventListener('input',e=>{setR({[k]:+e.target.value});for(const q in RSL)$('rv-'+q).textContent=RSL[q][3](S.rec[q],S.rec);if(['dS','dM','dD','clar','dblur'].includes(k))drawRecSect();document.querySelectorAll('#rpre button').forEach(b=>b.setAttribute('aria-pressed','false'));rlive()}));
+$('rpre').addEventListener('click',e=>{const b=e.target.closest('button[data-rp]');if(!b)return;recPreset(b.dataset.rp);UI.cat=texOf(S.tex).cat;renderAll();commit()});
+$('rchips').addEventListener('input',e=>{const t=e.target,ch=S.rec.chips.map(c=>({...c}));
+ if(t.dataset.ra!=null){ch[+t.dataset.ra].amt=+t.value;setR({chips:ch});recShare();rlive();return}
+ if(t.dataset.rc!=null){const i=+t.dataset.rc,n=solidNear(hexLab(t.value),1)[0].e;ch[i]={...ch[i],hex:n.hex.toUpperCase(),pms:n.code};setR({chips:ch});
+  t.parentElement.style.background=n.hex;const f=document.querySelector(`[data-rcode="${i}"]`);if(f)f.value=n.code;rlive()}});
+$('rchips').addEventListener('change',e=>{const t=e.target;if(t.dataset.rcode==null)return;const i=+t.dataset.rcode,pe=libFind(t.value);
+ if(pe&&!pe.met){const ch=S.rec.chips.map(c=>({...c}));ch[i]={...ch[i],hex:pe.hex.toUpperCase(),pms:pe.code};setR({chips:ch});renderRec();rlive()}else t.value=S.rec.chips[i].pms});
+$('rchips').addEventListener('click',e=>{const b=e.target.closest('button[data-rx]');if(!b)return;const ch=S.rec.chips.filter((c,i)=>i!==+b.dataset.rx);setR({chips:ch});renderRec();rlive();commit()});
+$('radd').addEventListener('click',()=>{const R=S.rec;if(R.chips.length>=5)return;const used=R.chips.map(c=>c.pms),opts=['#F4F4F0','#26282B','#E5553A','#4F8FD6','#F3CF45','#14A3B0','#8E9194'].map(h=>recSnap(h,30)).filter(c=>!used.includes(c.pms)&&c.pms!==S.pms);
+ setR({chips:[...R.chips.map(c=>({...c})),opts[0]||recSnap('#8E9194',30)]});renderRec();rlive();commit()});
+$('rfrom').addEventListener('click',()=>{if(recFromPal()){renderAll();commit()}});
+$('rshuf').addEventListener('click',()=>{setR({seed:(S.rec.seed|0)+1},true);rlive();renderSpecs(hexLab(S.hex));commit()});
+$('rsrc').addEventListener('click',e=>{const b=e.target.closest('button[data-rsrc]');if(!b)return;setR({src:b.dataset.rsrc},true);renderRec();renderSpecs(hexLab(S.hex));commit()});
+$('rres').addEventListener('click',e=>{const b=e.target.closest('button[data-rres]');if(!b)return;setR({resin:b.dataset.rres},true);renderRec();renderSpecs(hexLab(S.hex));commit()});
+$('prec').addEventListener('click',()=>{if(!recFromPal())return;UI.cat=texOf(S.tex).cat;renderAll();commit();$('recp').scrollIntoView({behavior:'smooth',block:'start'})});
 let drag=false;const hol=$('chip');
 const tiltAt=e=>{if(SW.on)sweepToggle(false);const r=hol.getBoundingClientRect();S.tilt=Math.round(Math.max(-100,Math.min(100,((e.clientX-r.left)/r.width-.5)*220)));flive()};
 const ptrs=new Map();let pinch=null,pan=null;
@@ -1220,12 +1454,12 @@ window.addEventListener('resize',()=>applyZoom(true));
 $('scl').addEventListener('input',e=>{S.scale=+(5*40**(+e.target.value/1000)).toFixed(1);live()});
 $('code').addEventListener('input',e=>{S.code=e.target.value;renderChip()});
 $('date').addEventListener('input',e=>{S.date=e.target.value;renderChip()});
-function undo(){if(!hist.length)return;S=JSON.parse(hist.pop());S.flake={...FDEF,...(S.flake||{})};last=JSON.stringify(S);UI.cat=(texOf(S.tex)).cat;renderAll('ext');save('csm.chip.v1',S)}
+function undo(){if(!hist.length)return;S=JSON.parse(hist.pop());S.flake={...FDEF,...(S.flake||{})};normRec(S);last=JSON.stringify(S);UI.cat=(texOf(S.tex)).cat;renderAll('ext');save('csm.chip.v1',S)}
 $('undo').addEventListener('click',undo);
 document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='z'&&!/INPUT|TEXTAREA/.test(document.activeElement.tagName)){e.preventDefault();undo()}});
 $('modes').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;UI.mode=b.dataset.m;save('csm.ui.v1',UI);renderFamily()});
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-$('choose').addEventListener('click',()=>{B.items.push({...S,flake:{...S.flake},id:uid(),note:''});saveB();
+$('choose').addEventListener('click',()=>{B.items.push(normRec({...S,flake:{...S.flake},id:uid(),note:''}));saveB();
  const b=$('choose');b.textContent='Added to board';setTimeout(()=>b.textContent='Choose chip',1200)});
 $('addfam').addEventListener('click',()=>{FAM.forEach(f=>B.items.push({...S,hex:f.e.hex.toUpperCase(),pms:f.e.code,finish:f.e.met?'metallic':S.finish==='metallic'?'solid':S.finish,code:'CS-'+f.e.code.replace(/\s+/g,'').replace(/TCX.*/,'TCX').slice(0,14)+'-01',id:uid(),note:f.role}));saveB()});
 document.querySelectorAll('.bd button[data-bd]').forEach(b=>b.addEventListener('click',()=>{UI.bd=b.dataset.bd;save('csm.ui.v1',UI);renderBoard()}));
@@ -1234,7 +1468,7 @@ $('bname').addEventListener('input',e=>{B.name=e.target.value;save('csm.board.v1
 $('bgrid').addEventListener('input',e=>{const i=e.target.dataset.note;if(i!=null){B.items[i].note=e.target.value;save('csm.board.v1',B)}});
 $('bgrid').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset,it=B.items;
  if(d.del!=null){if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent='Remove chip?';b.classList.add('warn');setTimeout(()=>{if(b.isConnected){b.dataset.arm='';b.textContent='Remove';b.classList.remove('warn')}},3000);return}it.splice(+d.del,1);saveB()}
- else if(d.load!=null){const {id,note,...rest}=it[+d.load];S={...DEF,...rest};S.flake={...FDEF,...(S.flake||{})};UI.cat=(texOf(S.tex)).cat;renderAll('ext');commit();document.querySelector('.stage').scrollIntoView({behavior:'smooth'})}
+ else if(d.load!=null){const {id,note,...rest}=it[+d.load];S={...DEF,...rest};S.flake={...FDEF,...(S.flake||{})};normRec(S);UI.cat=(texOf(S.tex)).cat;renderAll('ext');commit();document.querySelector('.stage').scrollIntoView({behavior:'smooth'})}
  else if(d.left!=null&&+d.left>0){const i=+d.left;[it[i-1],it[i]]=[it[i],it[i-1]];saveB()}
  else if(d.right!=null&&+d.right<it.length-1){const i=+d.right;[it[i+1],it[i]]=[it[i],it[i+1]];saveB()}});
 let armed=0;$('clear').addEventListener('click',()=>{const b=$('clear');if(!armed){armed=1;b.textContent='Click again to clear';setTimeout(()=>{armed=0;b.textContent='Clear board'},2500);return}
@@ -1243,8 +1477,8 @@ let armed=0;$('clear').addEventListener('click',()=>{const b=$('clear');if(!arme
 // Inside Claude the file goes through the downloads capability; on a plain web page (GitHub Pages) through a normal download;
 // where neither works, the same text is copied to paste into a .csv file.
 let DL=null;try{if(window.claude&&typeof window.claude.use==='function')window.claude.use('downloads').then(d=>{DL=d}).catch(()=>{})}catch(e){}
-const ksName=x=>`Pantone ${x.pms}${x.code?' ('+x.code+')':''}${x.finish&&x.finish!=='solid'?' '+x.finish:''}`.replace(/[;,\t\r\n"]/g,' ').replace(/\s+/g,' ').trim();
-const ksCSV=list=>list.map(x=>`${ksName(x)};${x.hex.toUpperCase()}`).join('\r\n')+'\r\n';
+const ksName=x=>`Pantone ${x.pms}${x.code?' ('+x.code+')':''}${x.finish&&x.finish!=='solid'?' '+x.finish:''}${recOn(x)?' recycled base':''}`.replace(/[;,\t\r\n"]/g,' ').replace(/\s+/g,' ').trim();
+const ksCSV=list=>list.flatMap(x=>[`${ksName(x)};${x.hex.toUpperCase()}`,...(recOn(x)?x.rec.chips.filter(c=>c.amt>0).map((c,i)=>`${ksName(x).replace(/ recycled base$/,'')} chip ${i+1} Pantone ${c.pms}`.replace(/[;,\t\r\n"]/g,' ')+`;${c.hex.toUpperCase()}`):[])]).join('\r\n')+'\r\n';
 const fileSafe=t=>(t||'chips').replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'-').slice(0,60)||'chips';
 function ksSave(btn,name,text){const lab=btn.textContent,say=m=>{btn.textContent=m;setTimeout(()=>btn.textContent=lab,1800)};
  const copy=()=>navigator.clipboard.writeText(text).then(()=>say('CSV copied'),()=>say('Blocked here'));
@@ -1358,7 +1592,7 @@ $('peds').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
  if(g){const k=b.dataset.k;if(g.dataset.g==='finish'){c.finish=k;if(k==='pearl'&&c.flake.type!=='mica')c.flake={...c.flake,type:'mica',tint:'#E0C6FF'};if(k==='metallic'&&c.flake.type==='mica')c.flake={...c.flake,type:'dollar',tint:'#FFFFFF'}}else c[g.dataset.g]=k;pTouch(i,true);return}
  if(b.dataset.pms){const pe=byCode(b.dataset.pms);if(pe){c.pms=pe.code;c.hex=pe.hex.toUpperCase()}pTouch(i,true);return}
  const a=b.dataset.a;
- if(a==='open'){const {id,note,...rest}=c;S={...DEF,...rest,flake:{...FDEF,...c.flake}};UI.cat=texOf(S.tex).cat;renderAll('ext');commit();document.querySelector('.stage').scrollIntoView({behavior:'smooth'})}
+ if(a==='open'){const {id,note,...rest}=c;S={...DEF,...rest,flake:{...FDEF,...c.flake}};normRec(S);UI.cat=texOf(S.tex).cat;renderAll('ext');commit();document.querySelector('.stage').scrollIntoView({behavior:'smooth'})}
  else if(a==='add'){B.items.push({...c,flake:{...c.flake},id:uid(),note:'From photo palette'});saveB();b.textContent='Added';setTimeout(()=>b.textContent='Add to board',1400)}
  else if(a==='del'){if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent='Remove colour?';b.classList.add('warn');setTimeout(()=>{if(b.isConnected){b.dataset.arm='';b.textContent='Remove';b.classList.remove('warn')}},3000);return}PAL.spots.splice(i,1);PAL.chips.splice(i,1);PAL.sel=Math.max(0,Math.min(PAL.sel,PAL.chips.length-1));savePal();renderPal()}});
 $('pboard').addEventListener('click',e=>{PAL.chips.forEach(c=>B.items.push({...c,flake:{...c.flake},id:uid(),note:'From photo palette'}));saveB();const b=e.currentTarget;b.textContent='Added';setTimeout(()=>b.textContent='Add all to board',1400)});

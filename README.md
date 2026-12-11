@@ -7,11 +7,13 @@ An interactive CMF (colour, material, finish) chip visualizer. Pick a Pantone co
 ## What it does
 
 - **Pantone match:** search a Pantone Solid Coated colour by number or name, or type a hex value, and the chip recolours.
+- **Spectrum search:** type a colour word (teal, dusty pink, warm grey), a hex value or a Pantone code, or click the hue map, and get a grid of up to 160 nearby Pantone colours. Set the search range in ΔE 2000, filter solid or metallic, and sort by closeness or by hue. The nearest five matches stay listed below.
 - **Finish:** gloss level, solid, metallic (flake or painted metallic), pearl, or translucent. Translucent chips are modelled as a moulded part with real wall thickness, so you can see refraction and the stepped thickness bands.
 - **Texturizer:** mould-texture families modelled on Yick Sang texture plates (sand, pebble, leather, hairline, weave, wood grain, geometric), with depth and scale controls.
 - **Viewing:** zoom on the chip, tilt and light height, white or black backdrop, and a **light sweep** that orbits the light around the still chip so you can judge highlights and texture.
 - **Inspiration board:** "Choose" adds the current chip to a board (white or black background). Boards are kept in your browser.
 - **Colour family gallery:** browse neighbouring Pantone colours.
+- **KeyShot export:** "KeyShot .csv" saves the current chip, or the whole board, as a colour file for the KeyShot Color Library (one `Name;#RRGGBB` line per colour). In KeyShot, select a colour group in the Color Library and import the file. Only the colour carries over; set gloss, texture and flake on the KeyShot material.
 - **Display calibration:** an optional per-screen adjustment. It changes only what this page shows, never the stored values.
 
 ## Important: values are approximate

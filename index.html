@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ChipSet Mixer</title>
-<meta name="claude:search" content="An interactive CMF color chip picker. Match a Pantone color with HEX, RGB, Lab or LCh inputs, apply a mould texture, gloss and metallic flake (type, size, loading, sparkle, flop, tint, light angle) to a rendered plastic chip, see a family of companion Pantone colors, and choose chips onto a comparison board. A display calibration panel lets you match the screen to a physical reference chip. Shown on a black or white backdrop, like a color and material swatch studio.">
+<meta name="claude:search" content="An interactive CMF colour chip picker. Match a Pantone colour by code, HEX, RGB, Lab or LCh, or search a colour spectrum by word or by clicking a hue map, then apply a mould texture, gloss, pearl or metallic flake to a rendered injection-moulded plastic chip. Choose chips onto a white or black inspiration board and export their colours as a CSV for a 3D renderer's colour library. Like a colour and material swatch book or a CMF sample chip set.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -89,6 +89,20 @@ input[type=range]{width:100%;height:28px;margin:0;accent-color:var(--acc);backgr
 .near{display:grid;gap:0;border-top:1px solid var(--line)}
 .near button{border-bottom:1px solid var(--line);border-radius:0}
 .near em{margin-left:auto;font-style:normal;font-size:13px;color:var(--muted);white-space:nowrap}
+.spx{display:grid;gap:10px;border-top:1px solid var(--line);padding-top:12px}
+.spxh{display:flex;align-items:center;justify-content:space-between;gap:8px}.spxh label{margin:0}
+.lnk{background:none;border:0;padding:6px 0;min-height:36px;font-size:14px;color:var(--ink);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.spmap{position:relative;border-radius:10px;overflow:hidden;touch-action:none;cursor:crosshair;user-select:none}
+.spmap canvas{display:block;width:100%;height:132px}
+.spmk{position:absolute;width:20px;height:20px;margin:-10px 0 0 -10px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1.5px rgba(0,0,0,.65),0 2px 6px rgba(0,0,0,.35);pointer-events:none}
+.spt{display:flex;align-items:center;gap:10px;font-size:14px}.spt small{color:var(--muted);margin-left:4px}
+.spbar{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between}
+.seg.sm button{min-height:36px;padding:4px 11px;font-size:13px}
+.spg{display:grid;grid-template-columns:repeat(auto-fill,minmax(34px,1fr));gap:5px;max-height:304px;overflow:auto;padding:3px}
+.spg button{aspect-ratio:1;min-height:34px;border:0;border-radius:6px;padding:0;box-shadow:inset 0 0 0 1px rgba(0,0,0,.15);cursor:pointer;transition:transform .12s}
+.spg button.m{background-image:linear-gradient(135deg,rgba(255,255,255,.5),rgba(255,255,255,0) 45%,rgba(0,0,0,.2))}
+.spg button:hover,.spg button:focus-visible{transform:scale(1.14);position:relative;z-index:1}
+.spg button[aria-pressed=true]{outline:2px solid var(--ink);outline-offset:2px}
 .tag{font-size:12px;padding:2px 7px;border-radius:999px;background:var(--field);color:var(--muted)}
 
 /* texturizer */
@@ -192,6 +206,18 @@ footer p{max-width:90ch;margin:0 0 8px}
     <div class="sl"><div><span>Lightness</span><span id="vL"></span></div><div class="track" id="tL"></div><input id="sL" type="range" min="0" max="100" step="0.5" aria-label="Lightness"></div>
     <div class="sl"><div><span>Chroma</span><span id="vC"></span></div><div class="track" id="tC"></div><input id="sC" type="range" min="0" max="130" step="0.5" aria-label="Chroma"></div>
     <div class="sl"><div><span>Hue</span><span id="vH"></span></div><div class="track" id="tH"></div><input id="sH" type="range" min="0" max="360" step="1" aria-label="Hue"></div>
+    <div class="spx">
+      <div class="spxh"><label for="sq">Spectrum search</label><button class="lnk" id="spme" hidden>Use chip colour</button></div>
+      <input id="sq" type="search" list="spnames" placeholder="Try teal, dusty pink, warm grey, #4A7B9D or 7490" autocomplete="off">
+      <datalist id="spnames"></datalist>
+      <div class="spmap" id="spmap"><canvas id="spc" width="720" height="180" aria-label="Colour spectrum. Click or drag to search around a colour."></canvas><span class="spmk" id="spmk"></span></div>
+      <div class="spt" id="spt"></div>
+      <div class="spbar"><div class="seg sm" id="spf" role="group" aria-label="Library"></div><div class="seg sm" id="spo" role="group" aria-label="Order"></div></div>
+      <div class="sl"><div><span>Search range</span><span id="vSr"></span></div><input id="spr" type="range" min="3" max="30" step="1" aria-label="Search range"></div>
+      <div class="sl"><div><span>Map saturation</span><span id="vSs"></span></div><input id="sps" type="range" min="10" max="100" step="1" aria-label="Map saturation"></div>
+      <div class="spg cal" id="spg"></div>
+      <small class="hint" id="spn"></small>
+    </div>
     <div><label>Nearest Pantone matches</label><div class="near cal" id="near"></div></div>
   </div>
 
@@ -230,7 +256,7 @@ footer p{max-width:90ch;margin:0 0 8px}
  <small class="hint">Drag across the chip to move the light. Scroll, pinch or double-click to zoom; drag to pan when zoomed.</small>
 </div>
     <div class="readout" id="ro"></div>
-    <div class="row"><button class="btn main" id="choose">Choose chip</button><button class="btn" id="undo">Undo</button></div>
+    <div class="row"><button class="btn main" id="choose">Choose chip</button><button class="btn" id="undo">Undo</button><button class="btn" id="ksc" title="Colour file for the KeyShot Color Library">KeyShot .csv</button></div>
     <dl class="specs" id="specs"></dl>
     <div class="meta">
       <div><label for="code">Chip code</label><input id="code" type="text" maxlength="24"></div>
@@ -251,7 +277,7 @@ footer p{max-width:90ch;margin:0 0 8px}
 <section class="band board" aria-label="Chip board" id="boardsec" data-bbd="white"><div class="wrap">
   <div class="head">
     <h2><input id="bname" type="text" aria-label="Board name" maxlength="60"></h2>
-    <div class="row"><div class="bbd" role="group" aria-label="Board background"><button data-bbd="white" aria-pressed="true">White board</button><button data-bbd="black" aria-pressed="false">Black board</button></div><span id="bcount" class="note" style="color:inherit;opacity:.7"></span><button class="btn" id="copy">Copy list</button><button class="btn" id="clear">Clear board</button></div>
+    <div class="row"><div class="bbd" role="group" aria-label="Board background"><button data-bbd="white" aria-pressed="true">White board</button><button data-bbd="black" aria-pressed="false">Black board</button></div><span id="bcount" class="note" style="color:inherit;opacity:.7"></span><button class="btn" id="copy">Copy list</button><button class="btn" id="ksb" title="All board colours as one file for the KeyShot Color Library">KeyShot .csv</button><button class="btn" id="clear">Clear board</button></div>
   </div>
   <div class="strip cal" id="strip"></div>
   <div class="bgrid cal" id="bgrid"></div>
@@ -646,7 +672,7 @@ const DEF={hex:'#719949',pms:'7490 C',finish:'solid',tex:'ys20086a',depth:40,sca
 const load=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v??d}catch(e){return d}};
 const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 let S={...DEF,...load('csm.chip.v1',{})};S.flake={...FDEF,...(S.flake||{})};
-let UI={bd:'black',mode:'analogous',cat:null,...load('csm.ui.v1',{})};if(UI.bd!=='white')UI.bd='black';
+let UI={bd:'black',mode:'analogous',cat:null,...load('csm.ui.v1',{})};UI.spx={hex:'#719949',sat:85,r:12,f:'all',o:'near',follow:true,what:'',...(UI.spx||{})};if(UI.bd!=='white')UI.bd='black';
 const SEED=[
  {...DEF,id:'s1',hex:'#8A8D8F',pms:'877 C',finish:'metallic',flake:{...FDEF,type:'fine',size:30,density:80,sparkle:45,flop:55},tex:'ys20079a',depth:35,gloss:40,code:'SAMPLE-877',date:'2024-06',note:'Satin metallic silver'},
  {...DEF,id:'s2',code:'SAMPLE-7490',date:'2024-06',note:'Gloss solid green'},
@@ -922,6 +948,51 @@ function renderMatch(src){const rgb=hexRgb(S.hex),lab=hexLab(S.hex),lch=labLch(l
  const pe=LIB.find(e=>e.code===S.pms)||nearest(lab)[0].e,d=de00(lab,pe.lab);
  $('cur').innerHTML=`<span class="sw" style="background:${pe.hex}"></span><div><b>Pantone ${esc(pe.code)}</b><small>${pe.est?'Single third-party source, unverified · ':''}${d<.05?'Exact library value':'ΔE '+d.toFixed(2)+', '+deWord(d)+' to chip color'} · screen approximation</small></div>`;
  $('near').innerHTML=nearest(lab,5).map(({e,d})=>`<button data-code="${esc(e.code)}"><span class="sw" style="background:${e.hex}"></span><span>Pantone ${esc(e.code)}${e.met?' <span class="tag">metallic</span>':''}${e.est?' <span class="tag">unverified</span>':''}</span><em>ΔE ${d.toFixed(2)}</em></button>`).join('')}
+/* ---------- spectrum search ---------- */
+// Common colour words, each a starting point; modifiers then move it in LCh. Everyday names, not a colour standard.
+const CWORDS={red:'#C8102E',crimson:'#A6192E',scarlet:'#E03C31',cherry:'#B5121B',coral:'#FF7F61',salmon:'#FA8072',pink:'#F4A6C0','hot pink':'#FF4F9A',blush:'#EEC4C0',rose:'#D7577B',magenta:'#CE0F69',fuchsia:'#D0287A',burgundy:'#7C2235',maroon:'#6F263D',wine:'#722F37',
+ orange:'#FF8200',tangerine:'#F68D2E',peach:'#FFBE98',apricot:'#F5B183',terracotta:'#C66B4B',rust:'#A4493D',brick:'#9D4733',brown:'#6E4C3B',chocolate:'#4E3629',coffee:'#6F4E37',mocha:'#A47864',tan:'#C9A27E',beige:'#D7C4A8',sand:'#D6C29A',khaki:'#B5A77A',camel:'#B88A5A',taupe:'#8B7D70',
+ cream:'#F1E6C8',ivory:'#F2EDDC','off white':'#F0EEE9',white:'#FFFFFF',yellow:'#FFD100',lemon:'#F6EB61',butter:'#F8E08E',mustard:'#D2A12A',gold:'#C99700',ochre:'#C68E17',amber:'#FFBF00',olive:'#7A7B3A',lime:'#A4D65E',chartreuse:'#C4D600',
+ green:'#43B02A','kelly green':'#00953A',mint:'#A8E0C8',sage:'#9CAF88',moss:'#7E8B4E',forest:'#2C5234',emerald:'#009A44','bottle green':'#1F4D3A',teal:'#00807F',turquoise:'#2DCCD3',aqua:'#6BCABA',cyan:'#00B5E2',
+ 'sky blue':'#8DC8E8','baby blue':'#B9D9EB','powder blue':'#A4C8E1',blue:'#0057B8',cobalt:'#0047AB','royal blue':'#2D4FA2',navy:'#1F2A44',denim:'#5B7FA6','steel blue':'#4E6E8E',slate:'#5E6A71',indigo:'#3F2A56',periwinkle:'#9AA8E0',
+ violet:'#7F35B2',purple:'#6D2077',lavender:'#C5B4E3',lilac:'#C8A2C8',plum:'#6C3461',mauve:'#B784A7',aubergine:'#4B2E45',grey:'#8A8D8F',gray:'#8A8D8F','warm grey':'#8C8279','warm gray':'#8C8279','cool grey':'#8A8D8F','cool gray':'#8A8D8F',
+ charcoal:'#3D3E40',graphite:'#4B4E52',black:'#1D1D1B',silver:'#A2A4A6',bronze:'#8C6A3F',copper:'#B87333',champagne:'#E5D3B3',nude:'#E3BC9A'};
+// modifier: [lightness ×, share moved toward white, chroma ×]
+const CMODS={light:[1,.4,1],pale:[1,.45,.6],pastel:[1,.45,.55],dark:[.7,0,1],deep:[.72,0,1.1],muted:[1,0,.55],dusty:[1,.08,.5],soft:[1,.12,.7],greyed:[1,0,.4],grayed:[1,0,.4],greyish:[1,0,.4],grayish:[1,0,.4],bright:[1,.05,1.35],vivid:[1,0,1.4],neon:[1,.05,1.6],saturated:[1,0,1.4]};
+const CNAMES=Object.keys(CWORDS).sort((a,b)=>b.length-a.length);
+function spxParse(q){q=q.trim().toLowerCase().replace(/\s+/g,' ');if(!q)return null;
+ const hx=q.replace(/^#/,'');if(/^[0-9a-f]{6}$/.test(hx))return {hex:'#'+hx.toUpperCase(),what:'#'+hx.toUpperCase()};
+ const pe=LIB.find(e=>e.code.toLowerCase()===q)||LIB.find(e=>e.code.toLowerCase()===q+' c')||LIB.find(e=>e.code.toLowerCase().startsWith(q+' '));
+ if(pe)return {hex:pe.hex,what:'Pantone '+pe.code};
+ const pad=' '+q+' ',name=CNAMES.find(n=>pad.includes(' '+n+' '));if(!name)return null;
+ let [L,C,h]=labLch(hexLab(CWORDS[name]));const mods=pad.replace(' '+name+' ',' ').split(/[\s,-]+/).filter(w=>CMODS[w]);
+ for(const w of mods){const [lm,tw,cm]=CMODS[w];L*=lm;L+=(100-L)*tw;C*=cm}
+ return {hex:lchHex([Math.min(98,Math.max(4,L)),C,h]),what:[...mods,name].join(' ')}}
+// the map: hue across, white at the top to black at the bottom, at the chosen saturation; a neutral column at the right
+const SPW=720,SPH=180,SPX=Math.round(SPW*.92),SPMAX=160;
+function hslRgb(h,s,l){const a=s*Math.min(l,1-l),f=n=>{const k=(n+h/30)%12;return l-a*Math.max(-1,Math.min(k-3,9-k,1))};return [f(0),f(8),f(4)].map(v=>v*255)}
+function rgbHsl([r,g,b]){r/=255;g/=255;b/=255;const mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/2,d=mx-mn;let h=0,s=0;
+ if(d>0){s=d/(1-Math.abs(2*l-1));h=mx===r?((g-b)/d)%6:mx===g?(b-r)/d+2:(r-g)/d+4;h*=60;if(h<0)h+=360}return [h,s,l,d]}
+const spL=y=>.97-y/(SPH-1)*.91;
+const spAt=(x,y,s)=>x<SPX?hslRgb(x/SPX*360,s,spL(y)):hslRgb(0,0,spL(y));
+let spDrawn=-1;
+function drawSpx(){const s=UI.spx.sat/100;if(s===spDrawn)return;spDrawn=s;const cv=$('spc'),ctx=cv.getContext('2d'),im=ctx.createImageData(SPW,SPH),D=im.data;
+ for(let y=0;y<SPH;y++)for(let x=0;x<SPW;x++){const o=(y*SPW+x)*4;if(x>=SPX&&x<SPX+8)continue;const c=spAt(x,y,s);D[o]=c[0];D[o+1]=c[1];D[o+2]=c[2];D[o+3]=255}
+ ctx.putImageData(im,0,0)}
+function renderSpx(){const P=UI.spx;if(P.follow)P.hex=S.hex;drawSpx();
+ const T=hexLab(P.hex);let L=LIB.filter(e=>P.f==='all'||(P.f==='met'?e.met:!e.met)).map(e=>({e,d:de00(T,e.lab)})).filter(x=>x.d<=P.r);const total=L.length;
+ if(P.o==='hue'){L.forEach(x=>{const [l,c,h]=labLch(x.e.lab);x.k=c<6?99:Math.floor(((h+15)%360)/30);x.l=l});L.sort((a,b)=>a.k-b.k||b.l-a.l)}else L.sort((a,b)=>a.d-b.d);
+ L=L.slice(0,SPMAX);
+ $('spg').innerHTML=L.map(({e,d})=>`<button data-code="${esc(e.code)}"${e.met?' class="m"':''} style="background-color:${e.hex}" title="Pantone ${esc(e.code)} · ΔE ${d.toFixed(1)}" aria-label="Pantone ${esc(e.code)}, ΔE ${d.toFixed(1)}" aria-pressed="${S.pms===e.code}"></button>`).join('');
+ $('spn').textContent=!total?`No Pantone colours within ΔE ${P.r} of this colour. Widen the range.`:total>SPMAX?`Showing ${P.o==='hue'?'':'the closest '}${SPMAX} of ${total} Pantone colours within ΔE ${P.r}. Narrow the range to see the rest.`:`${total} Pantone colour${total===1?'':'s'} within ΔE ${P.r}. Click one to put it on the chip.`;
+ $('spt').innerHTML=`<span class="sw" style="background:${P.hex}"></span><span>${P.follow?'Around the chip colour':P.what?'Around '+esc(P.what):'Around the colour you picked'} <small>${P.hex}</small></span>`;
+ $('spme').hidden=P.follow;
+ const [h,s,l,dd]=rgbHsl(hexRgb(P.hex)),neu=s<.1||dd<.06,mk=$('spmk');
+ mk.style.left=(neu?(SPX+8+SPW)/2:h/360*SPX)/SPW*100+'%';mk.style.top=Math.max(0,Math.min(1,(.97-l)/.91))*100+'%';mk.style.background=P.hex;
+ $('vSr').textContent=`ΔE ${P.r} · ${P.r<=5?'very close':P.r<=10?'close family':P.r<=18?'wider family':'broad'}`;$('vSs').textContent=P.sat<40?'muted':P.sat<75?'medium':'vivid';
+ $('spr').value=P.r;$('sps').value=P.sat;
+ $('spf').innerHTML=[['all','All'],['sol','Solid'],['met','Metallic']].map(([k,n])=>`<button data-k="${k}" aria-pressed="${P.f===k}">${n}</button>`).join('');
+ $('spo').innerHTML=[['near','Closest first'],['hue','By hue']].map(([k,n])=>`<button data-k="${k}" aria-pressed="${P.o===k}">${n}</button>`).join('')}
 function renderTex(){
  $('fin').innerHTML=FINS.map(([k,n])=>`<button data-k="${k}" aria-pressed="${S.finish===k}">${n}</button>`).join('');
  $('cats').innerHTML=CATS.map(c=>`<button data-c="${c}" aria-pressed="${UI.cat===c}">${c}</button>`).join('');
@@ -997,7 +1068,7 @@ function renderBoard(){setBBD();const it=B.items;$('bname').value=B.name;$('bcou
  document.body.dataset.bd=UI.bd}
 let bJob=0;function fillBoardImgs(){const job=++bJob,imgs=[...document.querySelectorAll('img.bimg')];
  const step=()=>{if(job!==bJob)return;const im=imgs.shift();if(!im)return;const x=B.items[+im.dataset.bi];if(x){const u=UI.rt==='fast'?'':rtURL(x,.6);if(u)im.src=u;else im.outerHTML=chipSVG(x,'b'+im.dataset.bi)}setTimeout(step,0)};setTimeout(step,30)}
-function renderAll(src){renderChip();renderMatch(src);renderTex();renderFamily();save('csm.chip.v1',S)}
+function renderAll(src){renderChip();renderMatch(src);renderSpx();renderTex();renderFamily();save('csm.chip.v1',S)}
 const saveB=()=>{save('csm.board.v1',B);renderBoard()};
 
 /* ---------- events ---------- */
@@ -1010,6 +1081,21 @@ document.addEventListener('click',e=>{if(!e.target.closest('.search'))$('res').c
 const byCode=c=>LIB.find(x=>x.code===c);
 $('res').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;pick(byCode(b.dataset.code));$('q').value='';$('res').classList.remove('on')});
 $('near').addEventListener('click',e=>{const b=e.target.closest('button');if(b)pick(byCode(b.dataset.code))});
+$('spnames').innerHTML=Object.keys(CWORDS).map(n=>`<option value="${n}">`).join('');
+$('sq').addEventListener('input',e=>{const v=e.target.value,r=spxParse(v);e.target.setAttribute('aria-invalid',!!v.trim()&&!r);
+ if(r){Object.assign(UI.spx,{hex:r.hex,what:r.what,follow:false});renderSpx();save('csm.ui.v1',UI)}
+ else if(v.trim())$('spn').textContent=`No colour named "${v.trim()}". Try a colour word with an optional light, dark, muted or bright, a hex value or a Pantone code.`});
+$('spme').addEventListener('click',()=>{UI.spx.follow=true;UI.spx.what='';$('sq').value='';renderSpx();save('csm.ui.v1',UI)});
+$('spr').addEventListener('input',e=>{UI.spx.r=+e.target.value;renderSpx()});$('spr').addEventListener('change',()=>save('csm.ui.v1',UI));
+$('sps').addEventListener('input',e=>{UI.spx.sat=+e.target.value;renderSpx()});$('sps').addEventListener('change',()=>save('csm.ui.v1',UI));
+$('spf').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;UI.spx.f=b.dataset.k;renderSpx();save('csm.ui.v1',UI)});
+$('spo').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;UI.spx.o=b.dataset.k;renderSpx();save('csm.ui.v1',UI)});
+$('spg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;UI.spx.follow=false;save('csm.ui.v1',UI);pick(byCode(b.dataset.code))});
+{const m=$('spmap');let dn=false;
+ const at=ev=>{const r=m.getBoundingClientRect();let x=Math.max(0,Math.min(SPW-1,Math.floor((ev.clientX-r.left)/r.width*SPW))),y=Math.max(0,Math.min(SPH-1,Math.floor((ev.clientY-r.top)/r.height*SPH)));
+  if(x>=SPX&&x<SPX+8)x=SPW-1;Object.assign(UI.spx,{hex:rgbHex(spAt(x,y,UI.spx.sat/100)),what:'',follow:false});$('sq').value='';renderSpx()};
+ m.addEventListener('pointerdown',e=>{dn=true;try{m.setPointerCapture(e.pointerId)}catch(_){}at(e)});m.addEventListener('pointermove',e=>{if(dn)at(e)});
+ const up=()=>{if(dn){dn=false;save('csm.ui.v1',UI)}};m.addEventListener('pointerup',up);m.addEventListener('pointercancel',up)}
 $('cards').addEventListener('click',e=>{const b=e.target.closest('button');if(b)pick(byCode(b.dataset.code))});
 $('hex').addEventListener('input',e=>{let v=e.target.value.trim();if(!v.startsWith('#'))v='#'+v;if(/^#[0-9a-f]{6}$/i.test(v))setHex(v)});
 ['r','g','b'].forEach(k=>$(k).addEventListener('input',()=>{const v=['r','g','b'].map(i=>+$(i).value);if(v.every(x=>x>=0&&x<=255&&$('r').value!==''))setHex(rgbHex(v))}));
@@ -1069,6 +1155,21 @@ $('bgrid').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
  else if(d.right!=null&&+d.right<it.length-1){const i=+d.right;[it[i+1],it[i]]=[it[i],it[i+1]];saveB()}});
 let armed=0;$('clear').addEventListener('click',()=>{const b=$('clear');if(!armed){armed=1;b.textContent='Click again to clear';setTimeout(()=>{armed=0;b.textContent='Clear board'},2500);return}
  armed=0;b.textContent='Clear board';B.items=[];saveB()});
+// KeyShot Color Library import: one colour per line, "Name;#RRGGBB" (KeyShot reads RGB, hex, HSV, CMYK or Lab lines from .csv).
+// Inside Claude the file goes through the downloads capability; on a plain web page (GitHub Pages) through a normal download;
+// where neither works, the same text is copied to paste into a .csv file.
+let DL=null;try{if(window.claude&&typeof window.claude.use==='function')window.claude.use('downloads').then(d=>{DL=d}).catch(()=>{})}catch(e){}
+const ksName=x=>`Pantone ${x.pms}${x.code?' ('+x.code+')':''}${x.finish&&x.finish!=='solid'?' '+x.finish:''}`.replace(/[;,\t\r\n"]/g,' ').replace(/\s+/g,' ').trim();
+const ksCSV=list=>list.map(x=>`${ksName(x)};${x.hex.toUpperCase()}`).join('\r\n')+'\r\n';
+const fileSafe=t=>(t||'chips').replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'-').slice(0,60)||'chips';
+function ksSave(btn,name,text){const lab=btn.textContent,say=m=>{btn.textContent=m;setTimeout(()=>btn.textContent=lab,1800)};
+ const copy=()=>navigator.clipboard.writeText(text).then(()=>say('CSV copied'),()=>say('Blocked here'));
+ if(DL){DL.save({filename:name,data:text}).then(()=>say('Saved'),e=>{const c=e&&e.code;if(c==='declined')say('Cancelled');else if(c==='rate_limited')say('Try again');else copy()});return}
+ if(!(window.claude&&window.claude.use)){try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'text/csv'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},800);say('Downloaded');return}catch(e){}}
+ copy()}
+$('ksc').addEventListener('click',e=>ksSave(e.currentTarget,`${fileSafe(S.code||'Pantone '+S.pms)}-keyshot.csv`,ksCSV([S])));
+$('ksb').addEventListener('click',e=>{if(!B.items.length){const b=e.currentTarget,l=b.textContent;b.textContent='Board is empty';setTimeout(()=>b.textContent=l,1400);return}
+ ksSave(e.currentTarget,`${fileSafe(B.name)}-keyshot.csv`,ksCSV(B.items))});
 $('copy').addEventListener('click',async()=>{const t=B.name+'\n'+B.items.map((x,i)=>`${i+1}. Pantone ${x.pms} (${x.hex}) | ${finName(x)} | code ${x.code||'-'} | ${x.date||''}${x.note?' | '+x.note:''}`).join('\n');
  const b=$('copy');try{await navigator.clipboard.writeText(t);b.textContent='Copied'}catch(e){b.textContent='Copy blocked'}setTimeout(()=>b.textContent='Copy list',1400)});
 

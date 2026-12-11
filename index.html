@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ChipSet Mixer</title>
-<meta name="claude:search" content="An interactive CMF colour chip picker. Match a Pantone colour by code, HEX, RGB, Lab or LCh, or search a colour spectrum by word or by clicking a hue map, then apply a mould texture, gloss, pearl or metallic flake to a rendered injection-moulded plastic chip. Choose chips onto a white or black inspiration board and export their colours as a CSV for a 3D renderer's colour library. Like a colour and material swatch book or a CMF sample chip set.">
+<meta name="claude:search" content="An interactive CMF colour chip picker. Match a Pantone colour by code, HEX, RGB, Lab or LCh, search a colour spectrum by word or hue map, or drop in a photo and click up to five spots to build a palette of chips. Apply mould textures, gloss, pearl or metallic flake to rendered injection-moulded plastic chips, edit each one, collect them on a white or black board and export the colours as a CSV for a 3D renderer. Like a CMF swatch book or sample chip set.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -173,7 +173,49 @@ dialog#cal::backdrop{background:rgba(0,0,0,.7)}
 .bitem input{width:100%;padding:6px 10px;border-radius:8px;background:transparent;border:1px solid color-mix(in srgb,var(--stageink) 22%,transparent);color:inherit;font-size:14px;min-height:38px}
 .bitem .row button{min-height:38px;padding:4px 12px;border-radius:8px;border:1px solid color-mix(in srgb,var(--stageink) 30%,transparent);background:transparent;color:inherit;font-size:14px}
 .board .btn{background:transparent;color:inherit;border-color:color-mix(in srgb,var(--stageink) 35%,transparent)}
+.board .bitem .row button.warn,.board .ped .btn.warn{background:#c62828;color:#fff;border-color:#c62828}
 .empty{padding:40px;text-align:center;opacity:.7;border:1px dashed color-mix(in srgb,var(--stageink) 30%,transparent);border-radius:14px}
+.pal [hidden]{display:none!important}
+.pnote{margin:6px 0 0;font-size:14px;opacity:.72}
+.pgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:24px;align-items:start}
+.pdrop{border:1.5px dashed color-mix(in srgb,var(--stageink) 32%,transparent);border-radius:14px;min-height:260px;display:grid;place-items:center;padding:10px;transition:background .15s,border-color .15s}
+.pdrop.over{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 9%,transparent)}
+.pdrop:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
+.pempty{display:grid;gap:4px;text-align:center}.pempty b{font-family:"Inter Tight",sans-serif;font-size:20px}.pempty span{font-size:14px;opacity:.7}
+.pimg{position:relative;margin-inline:auto;cursor:crosshair;touch-action:none;user-select:none}
+.pimg canvas{display:block;width:100%;height:auto;border-radius:8px}
+.pm{position:absolute;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;border:2.5px solid #fff;box-shadow:0 0 0 1.5px rgba(0,0,0,.6),0 3px 8px rgba(0,0,0,.4);color:#fff;font:600 13px/1 Inter,sans-serif;text-shadow:0 1px 2px rgba(0,0,0,.85);display:grid;place-items:center;padding:0;cursor:grab;touch-action:none}
+.pm.on{box-shadow:0 0 0 3px var(--acc),0 3px 8px rgba(0,0,0,.4)}
+.ploupe{position:absolute;pointer-events:none;transform:translate(18px,-50%);display:flex;gap:6px;align-items:center;background:rgba(0,0,0,.78);color:#fff;font-size:12px;padding:4px 8px 4px 4px;border-radius:8px;white-space:nowrap;z-index:3}
+.ploupe span{width:20px;height:20px;border-radius:5px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.4)}
+.pnest{display:flex;justify-content:center;align-items:flex-end;padding:22px 6px 4px;min-height:280px}
+.pnest figure{margin:0 0 0 -11%;flex:0 1 27%;max-width:210px;position:relative;cursor:pointer;transition:transform .2s;text-align:center}
+.pnest figure:first-child{margin-left:0}
+.pnest figure:hover,.pnest figure.on{transform:translateY(-14px)}
+.pnest figure:focus-visible{outline:2px solid var(--acc);outline-offset:4px;border-radius:12px}
+.pnest .pci img,.pnest .pci svg{display:block;width:100%;height:auto}
+.pnest figcaption{font:600 13px/1 Inter,sans-serif;margin:6px auto 0;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;border:1px solid color-mix(in srgb,var(--stageink) 35%,transparent)}
+.pnest figure.on figcaption{background:var(--stageink);color:var(--stagebg)}
+.pstl{display:flex;margin-top:6px;font-size:13px}.pstl span{flex:1;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-inline:2px}.pstl b{font-weight:600}
+.pnest .empty{flex:1}
+.pstrip{display:flex;height:44px;border-radius:8px;overflow:hidden;margin-top:14px;box-shadow:inset 0 0 0 1px rgba(127,127,127,.3)}
+.pstrip div{flex:1;display:grid;grid-template-rows:1fr 1fr}
+.peds{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px;margin-top:22px}
+.ped{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:14px;display:grid;gap:12px;align-content:start}
+.ped.on{border-color:var(--acc);box-shadow:0 0 0 1.5px var(--acc)}
+.board .ped .btn{background:var(--panel);color:var(--ink);border-color:var(--line);min-height:40px;padding:6px 12px;font-size:14px}
+.pedh{display:flex;align-items:center;gap:8px}.pedh b{display:block;font-family:"Inter Tight",sans-serif;font-size:17px;line-height:1.2}.pedh small{color:var(--muted);font-size:13px}
+.psw{display:grid;grid-template-rows:1fr 1fr;width:34px;height:38px;border-radius:7px;overflow:hidden;flex:none;box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)}.pedh b{white-space:nowrap}
+.pnum{width:26px;height:26px;border-radius:50%;background:var(--ink);color:var(--panel);display:grid;place-items:center;font-weight:600;font-size:13px;flex:none}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.pnear{display:grid;gap:2px}
+.pnear button{display:flex;align-items:center;gap:8px;background:none;border:1px solid transparent;border-radius:8px;padding:3px 6px;min-height:36px;color:inherit;font-size:13px;text-align:left}
+.pnear button:hover{background:var(--field)}.pnear button[aria-pressed=true]{border-color:var(--ink)}
+.pnear .sw{width:22px;height:22px}.pnear em{margin-left:auto;font-style:normal;color:var(--muted);white-space:nowrap}
+.pflk{display:grid;gap:10px;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--field)}
+.pflk select{background:var(--panel)}
+.prow{display:flex;flex-wrap:wrap;gap:6px}
+@media(max-width:900px){.pgrid{grid-template-columns:minmax(0,1fr)}}
 footer{font-size:13px;color:var(--muted)}
 footer p{max-width:90ch;margin:0 0 8px}
 @media(max-width:1180px){.ctrls{grid-template-columns:minmax(0,1fr)}}
@@ -282,6 +324,27 @@ footer p{max-width:90ch;margin:0 0 8px}
   <div class="strip cal" id="strip"></div>
   <div class="bgrid cal" id="bgrid"></div>
   <p class="note" id="seednote" style="color:inherit;opacity:.6;margin:14px 0 0">Four sample chips modeled on the reference photos are loaded to start. Your board is saved in this browser.</p>
+</div></section>
+
+<section class="band board pal" aria-label="Photo palette" id="palsec" data-bbd="white"><div class="wrap">
+  <div class="head">
+    <div><h2>Photo palette</h2><p class="pnote">Drop in a photo and click up to five spots. Each one becomes a chip on the nearest Pantone, and you can edit every chip below.</p></div>
+    <div class="row"><button class="btn" id="pfb">Choose photo</button><input id="pfile" type="file" accept="image/*" hidden><button class="btn" id="pboard">Add all to board</button><button class="btn" id="pks" title="Palette colours as one file for the KeyShot Color Library">KeyShot .csv</button><button class="btn" id="pclear">Clear</button></div>
+  </div>
+  <div class="pgrid">
+    <div>
+      <div class="pdrop" id="pdrop" tabindex="0" aria-label="Photo. Drop or paste an image here.">
+        <div class="pempty" id="pempty"><b>Drop a photo here</b><span>or press Choose photo, or paste an image</span></div>
+        <div class="pimg" id="pimg" hidden><canvas id="pcv" width="1" height="1"></canvas><div id="pmk"></div><span class="ploupe" id="ploupe" hidden></span></div>
+      </div>
+      <p class="pnote" id="pmsg" aria-live="polite"></p>
+    </div>
+    <div>
+      <div class="pnest cal" id="pnest" aria-label="Palette chips side by side"></div>
+      <div id="pstripw" hidden><div class="pstrip cal" id="pstrip"></div><div class="pstl" id="pstl"></div><p class="pnote">Top: sampled from the photo. Bottom: the chip colour.</p></div>
+    </div>
+  </div>
+  <div class="peds" id="peds"></div>
 </div></section>
 
 <dialog id="cal" aria-labelledby="calh">
@@ -762,7 +825,7 @@ function renderRT(s,k,live){
  const lxy=Math.hypot(lx,ly),sdx=lx/lxy,sdy=ly/lxy,rise=lz/lxy;
  let hx=lx,hy=ly,hz=lz+1;const hn=Math.hypot(hx,hy,hz);hx/=hn;hy/=hn;hz/=hn;
  const base=hexRgb(s.hex).map(v=>lin(v)),flatNL=.45+.55*lz;
- const pntF=met&&!!(FLK[(s.flake||FDEF).type]||{}).paint;
+ const pntF=met&&!!(FLK[(s.flake||FDEF).type]||{}).paint,shd=!tr&&!met;
  const glK=Math.pow(Math.min(1,Math.max(0,(g-.3)/.55)),1.1),rough0=.035+(1-g)**1.5*.85,F0=pntF?.06:met?.5:prl?.07:.045;
  const F=s.flake?{...FDEF,...s.flake}:FDEF,pnt0=met&&FLK[F.type]&&FLK[F.type].paint,tintM=pnt0?base.map(c=>.55+.45*Math.min(1,c*2.2)):met?base.map(c=>c*.85+.15):prl?hexRgb(F.tint).map(v=>lin(v)):[1,1,1];
  const op=tr?.16+.7*s.opacity/100:1,shift=rot?0:-t*.35;
@@ -790,7 +853,10 @@ function renderRT(s,k,live){
    // shadow ray through the height field
    let occ=0;for(let st=1;st<=7;st++){const dd=st*.9,qx=Math.round(px+sdx*dd*k),qy=Math.round(py+sdy*dd*k);if(qx<0||qy<0||qx>=W||qy>=H)break;const e=h[qy*W+qx]-h[i]-dd*rise;if(e>occ)occ=e}
    const sh=Math.max(.4,1-occ*.9),ao=Math.max(.45,Math.min(1,1-(hbl[i]-h[i])*.45));
-   const nl=Math.max(0,nx*lx+ny*ly+nz*lz);let rel=(.45+.55*nl*sh)/flatNL*ao;if(micro>0&&v>zt&&M.body[i]>0)rel*=1+(vnoise(px*.85+3.1,py*.85+7.7)-.5)*.12*micro;
+   const nl=Math.max(0,nx*lx+ny*ly+nz*lz);
+   // solid and pearl: stronger form shading plus a soft key-light falloff across the face (brighter toward the light), so the
+   // chip shows the colour's light and shadow tints. The middle of the face still reads as the Pantone value.
+   let rel=shd?(.2+.8*nl*sh)/(.2+.8*lz)*ao*Math.max(.6,Math.min(1.4,1+.3*((u-150)*sdx+(v-220)*sdy)/240)):(.45+.55*nl*sh)/flatNL*ao;if(micro>0&&v>zt&&M.body[i]>0)rel*=1+(vnoise(px*.85+3.1,py*.85+7.7)-.5)*.12*micro;
    const inTex=v>zt&&M.body[i]>0,lab=u>222&&u<274&&v>116&&v<296&&M.body[i]>.5;
    const ro=Math.min(1,rough0+(inTex&&hasTex?(T.r??.12)+.35*d+micro:0)+(lab?.3:0));
    // reflection vector off the surface, looked up in the studio with a near-field mirror term
@@ -1056,7 +1122,7 @@ function renderFamily(){const used=[S.pms];FAM=familyTargets().map(t=>{let r;
  const base=LIB.find(e=>e.code===S.pms);
  const card=(e,role,isBase)=>`<button class="card${isBase?' base':''}" data-code="${esc(e.code)}"><div class="c" style="background:${e.hex}"></div><div class="t"><i>${esc(role)}</i><b>Pantone ${esc(e.code)}</b><i>${e.hex}</i></div></button>`;
  $('cards').innerHTML=(base?card(base,'Current chip',true):'')+FAM.map(f=>card(f.e,f.role)).join('')}
-function setBBD(){const v=UI.bbd==='black'?'black':'white';$('boardsec').dataset.bbd=v;document.querySelectorAll('.bbd button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.bbd===v))}
+function setBBD(){const v=UI.bbd==='black'?'black':'white';$('boardsec').dataset.bbd=v;$('palsec').dataset.bbd=v;document.querySelectorAll('.bbd button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.bbd===v))}
 function renderBoard(){setBBD();const it=B.items;$('bname').value=B.name;$('bcount').textContent=it.length+(it.length===1?' chip':' chips');
  $('strip').innerHTML=it.map(x=>`<div style="background:${x.hex}" title="Pantone ${esc(x.pms)}"></div>`).join('');
  $('strip').style.display=it.length?'':'none';
@@ -1149,7 +1215,7 @@ document.querySelector('.bbd').addEventListener('click',e=>{const b=e.target.clo
 $('bname').addEventListener('input',e=>{B.name=e.target.value;save('csm.board.v1',B)});
 $('bgrid').addEventListener('input',e=>{const i=e.target.dataset.note;if(i!=null){B.items[i].note=e.target.value;save('csm.board.v1',B)}});
 $('bgrid').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset,it=B.items;
- if(d.del!=null){it.splice(+d.del,1);saveB()}
+ if(d.del!=null){if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent='Remove chip?';b.classList.add('warn');setTimeout(()=>{if(b.isConnected){b.dataset.arm='';b.textContent='Remove';b.classList.remove('warn')}},3000);return}it.splice(+d.del,1);saveB()}
  else if(d.load!=null){const {id,note,...rest}=it[+d.load];S={...DEF,...rest};S.flake={...FDEF,...(S.flake||{})};UI.cat=(texOf(S.tex)).cat;renderAll('ext');commit();document.querySelector('.stage').scrollIntoView({behavior:'smooth'})}
  else if(d.left!=null&&+d.left>0){const i=+d.left;[it[i-1],it[i]]=[it[i],it[i-1]];saveB()}
  else if(d.right!=null&&+d.right<it.length-1){const i=+d.right;[it[i+1],it[i]]=[it[i],it[i+1]];saveB()}});
@@ -1170,6 +1236,118 @@ function ksSave(btn,name,text){const lab=btn.textContent,say=m=>{btn.textContent
 $('ksc').addEventListener('click',e=>ksSave(e.currentTarget,`${fileSafe(S.code||'Pantone '+S.pms)}-keyshot.csv`,ksCSV([S])));
 $('ksb').addEventListener('click',e=>{if(!B.items.length){const b=e.currentTarget,l=b.textContent;b.textContent='Board is empty';setTimeout(()=>b.textContent=l,1400);return}
  ksSave(e.currentTarget,`${fileSafe(B.name)}-keyshot.csv`,ksCSV(B.items))});
+/* ---------- photo palette ---------- */
+// Drop, choose or paste a photo and click up to five spots. Each spot is averaged over a small patch (in linear light) and becomes a
+// chip on the nearest solid Pantone. The chips sit side by side on a board, each with its own edit panel underneath.
+const PMAX=5;let PAL=load('csm.pal.v1',null);if(!PAL||!Array.isArray(PAL.spots)||!Array.isArray(PAL.chips)||PAL.spots.length!==PAL.chips.length)PAL={spots:[],chips:[],sel:0};
+PAL.chips=PAL.chips.map(c=>({...DEF,...c,flake:{...FDEF,...(c.flake||{})}}));
+let PDATA=null,pDrag=null,pRaf=0;const savePal=()=>save('csm.pal.v1',PAL);
+const solidNear=(lab,n)=>LIB.filter(e=>!e.met).map(e=>({e,d:de00(lab,e.lab)})).sort((a,b)=>a.d-b.d).slice(0,n);
+const libFind=q=>{q=q.trim().toLowerCase();return q?LIB.find(x=>x.code.toLowerCase()===q)||LIB.find(x=>x.code.toLowerCase()===q+' c')||LIB.find(x=>x.code.toLowerCase().startsWith(q+' ')):null};
+function palLoad(src,store){const im=new Image();
+ im.onload=()=>{const sc=Math.min(1,1400/Math.max(im.width,im.height)),cv=$('pcv');cv.width=Math.max(1,Math.round(im.width*sc));cv.height=Math.max(1,Math.round(im.height*sc));
+  const x=cv.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0,cv.width,cv.height);PDATA=x.getImageData(0,0,cv.width,cv.height);
+  $('pimg').style.width=`min(100%,${Math.round(480*cv.width/cv.height)}px)`;
+  if(store){PAL.spots.forEach(s=>{s.x=null;s.y=null});savePal();try{localStorage.setItem('csm.palimg.v1',cv.toDataURL('image/jpeg',.86))}catch(e){}}
+  renderPal()};
+ im.onerror=()=>{$('pmsg').textContent='That file could not be opened as an image. Try a JPEG or PNG.'};im.src=src}
+function palFile(f){if(!f||!/^image\//.test(f.type)){$('pmsg').textContent='Drop an image file, such as a JPEG or PNG.';return}const r=new FileReader();r.onload=()=>palLoad(r.result,true);r.readAsDataURL(f)}
+function sampleAt(fx,fy){const W=PDATA.width,H=PDATA.height,D=PDATA.data,cx=Math.round(fx*(W-1)),cy=Math.round(fy*(H-1)),r=Math.max(2,Math.round(Math.min(W,H)/180));let R=0,G=0,Bl=0,n=0;
+ for(let y=Math.max(0,cy-r);y<=Math.min(H-1,cy+r);y++)for(let x=Math.max(0,cx-r);x<=Math.min(W-1,cx+r);x++){const o=(y*W+x)*4;R+=lin(D[o]);G+=lin(D[o+1]);Bl+=lin(D[o+2]);n++}
+ return rgbHex([R,G,Bl].map(v=>gam(v/n)*255))}
+function palPt(e){const r=$('pcv').getBoundingClientRect();return [Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)),Math.max(0,Math.min(1,(e.clientY-r.top)/r.height))]}
+function palAdd(fx,fy){const hex=sampleAt(fx,fy),n=solidNear(hexLab(hex),1)[0].e,i=PAL.spots.length;
+ PAL.spots.push({x:fx,y:fy,hex});PAL.chips.push({...DEF,flake:{...FDEF},hex:n.hex.toUpperCase(),pms:n.code,code:'PAL-'+(i+1),id:uid(),note:''});PAL.sel=i}
+function palMove(i,fx,fy){const s=PAL.spots[i],c=PAL.chips[i],hex=sampleAt(fx,fy),n=solidNear(hexLab(hex),1)[0].e;Object.assign(s,{x:fx,y:fy,hex});c.hex=n.hex.toUpperCase();c.pms=n.code;
+ if(c.finish==='metallic')c.finish='solid'}
+const pT={};
+function pChip(i,delay=0){clearTimeout(pT[i]);pT[i]=setTimeout(()=>{const el=$('pci'+i),c=PAL.chips[i];if(!el||!c)return;const u=UI.rt==='fast'?'':rtURL(c,.6);
+ el.innerHTML=u?`<img alt="" src="${u}" width="187" height="264">`:chipSVG(c,'p'+i)},delay)}
+function renderPnest(){const el=$('pnest');
+ el.innerHTML=PAL.chips.length?PAL.chips.map((c,i)=>`<figure data-i="${i}" class="${i===PAL.sel?'on':''}" style="z-index:${i===PAL.sel?9:i+1}" role="button" tabindex="0" aria-label="Colour ${i+1}, Pantone ${esc(c.pms)}"><span class="pci" id="pci${i}"></span><figcaption>${i+1}</figcaption></figure>`).join('')
+  :`<div class="empty">Your palette chips appear here, side by side.</div>`;
+ PAL.chips.forEach((c,i)=>pChip(i,i*15));
+ $('pstrip').innerHTML=PAL.chips.map((c,i)=>`<div title="Colour ${i+1}: photo ${PAL.spots[i].hex}, chip Pantone ${esc(c.pms)}"><span style="background:${PAL.spots[i].hex}"></span><span style="background:${c.hex}"></span></div>`).join('');
+ $('pstl').innerHTML=PAL.chips.map((c,i)=>`<span><b>${i+1}</b> ${esc(c.pms)}</span>`).join('');
+ $('pstripw').hidden=!PAL.chips.length}
+function pMarks(){$('pmk').innerHTML=PAL.spots.map((s,i)=>s.x==null?'':`<button class="pm${i===PAL.sel?' on':''}" data-i="${i}" style="left:${s.x*100}%;top:${s.y*100}%;background:${s.hex}" aria-label="Spot ${i+1}, ${s.hex}">${i+1}</button>`).join('')}
+function pedHTML(i){const c=PAL.chips[i],sp=PAL.spots[i],F={...FDEF,...c.flake},T=texOf(c.tex),flk=c.finish==='metallic'||c.finish==='pearl',pnt=flk&&FLK[F.type]&&FLK[F.type].paint,d=de00(hexLab(sp.hex),hexLab(c.hex));
+ const sl=(f,lab,v,min,max,txt)=>`<div class="sl"><div><span>${lab}</span><span data-v>${txt}</span></div><input type="range" data-f="${f}" min="${min}" max="${max}" value="${v}" aria-label="${lab}, colour ${i+1}"></div>`;
+ const seg=(g,opts,cur)=>`<div class="seg sm" data-g="${g}">${opts.map(([k,n])=>`<button data-k="${k}" aria-pressed="${cur===k}">${n}</button>`).join('')}</div>`;
+ const tintOK=TINTS.some(([,h])=>h===F.tint.toUpperCase());
+ return `<div class="ped${i===PAL.sel?' on':''}" id="ped${i}" data-i="${i}">
+ <div class="pedh"><span class="pnum">${i+1}</span><span class="psw cal" title="Top: photo spot ${sp.hex}. Bottom: chip ${c.hex}"><span style="background:${sp.hex}"></span><span style="background:${c.hex}"></span></span><div><b>Pantone ${esc(c.pms)}</b><small>${d<.05?'Same as the photo spot':'ΔE '+d.toFixed(1)+' from the photo spot'}</small></div></div>
+ <div class="two"><div><label>Pantone code</label><input type="text" data-f="pms" value="${esc(c.pms)}" spellcheck="false" aria-label="Pantone code, colour ${i+1}"></div><div><label>HEX</label><input type="text" data-f="hex" value="${c.hex}" maxlength="7" spellcheck="false" aria-label="Hex, colour ${i+1}"></div></div>
+ <div><label>Nearest Pantone to the photo spot</label><div class="pnear cal">${solidNear(hexLab(sp.hex),5).map(({e,d})=>`<button data-pms="${esc(e.code)}" aria-pressed="${c.pms===e.code}"><span class="sw" style="background:${e.hex}"></span><span>${esc(e.code)}</span><em>ΔE ${d.toFixed(1)}</em></button>`).join('')}</div></div>
+ <div><label>Finish</label>${seg('finish',FINS,c.finish)}</div>
+ ${sl('gloss','Gloss',c.gloss,0,100,glossWord(c.gloss))}
+ ${c.finish==='translucent'?sl('opacity','Translucency (opacity)',c.opacity,0,100,c.opacity+'%'):''}
+ ${flk?`<div class="pflk"><div class="two"><div><label>Metallic type</label><select data-f="ftype" aria-label="Metallic type, colour ${i+1}">${Object.entries(FLK).map(([k,t])=>`<option value="${k}"${F.type===k?' selected':''}>${esc(t.n)}</option>`).join('')}</select></div>${pnt?'':`<div><label>Flake tint</label><select data-f="tint" aria-label="Flake tint, colour ${i+1}">${TINTS.map(([n,h])=>`<option value="${h}"${F.tint.toUpperCase()===h?' selected':''}>${n}</option>`).join('')}${tintOK?'':`<option value="${esc(F.tint)}" selected>Custom</option>`}</select></div>`}</div>
+  ${pnt?'':sl('size','Flake size',F.size,0,100,F.size)+sl('density','Loading',F.density,0,100,F.density+'%')+sl('sparkle','Sparkle',F.sparkle,0,100,F.sparkle+'%')}${sl('flop','Flop',F.flop,0,100,F.flop+'%')}</div>`:''}
+ <div><label>Texture</label><select data-f="tex" aria-label="Texture, colour ${i+1}">${CATS.map(cat=>`<optgroup label="${esc(cat)}">${TEX.filter(t=>t.cat===cat).map(t=>`<option value="${t.id}"${c.tex===t.id?' selected':''}>${esc((t.code?t.code+' · ':'')+t.name)}</option>`).join('')}</optgroup>`).join('')}</select></div>
+ ${T.k==='none'?'':sl('depth','Texture depth',c.depth,0,100,c.depth+'%')+sl('scale','Texture scale',Math.round(1000*Math.log(c.scale/5)/Math.log(40)),0,1000,Math.round(c.scale)+'%')}
+ <div><label>Textured zone</label>${seg('zone',ZONES,c.zone)}</div>
+ <div><label>Chip code</label><input type="text" data-f="code" value="${esc(c.code||'')}" maxlength="24" aria-label="Chip code, colour ${i+1}"></div>
+ <div class="prow"><button class="btn" data-a="open">Open in visualizer</button><button class="btn" data-a="add">Add to board</button><button class="btn" data-a="del">Remove</button></div>
+</div>`}
+function renderPal(){const has=!!PDATA,n=PAL.chips.length,lost=PAL.spots.some(s=>s.x==null);
+ $('pempty').hidden=has;$('pimg').hidden=!has;pMarks();renderPnest();
+ $('peds').innerHTML=PAL.chips.map((c,i)=>pedHTML(i)).join('');
+ $('pmsg').textContent=!has?(n?'Drop the photo in again to pick more colours here.':''):n<PMAX?`Click the photo to pick colour ${n+1} of ${PMAX}.${n?' Drag a numbered marker to move it.':''}${lost?' Colours from an earlier photo are kept below.':''}`:'Five colours picked. Drag a marker to move one, or remove a colour to pick another.';
+ ['pboard','pks'].forEach(id=>$(id).disabled=!n)}
+function pSel(i,scroll){PAL.sel=i;document.querySelectorAll('#pnest figure').forEach(f=>{const on=+f.dataset.i===i;f.classList.toggle('on',on);f.style.zIndex=on?9:+f.dataset.i+1});
+ document.querySelectorAll('.ped').forEach(p=>p.classList.toggle('on',+p.dataset.i===i));document.querySelectorAll('#pmk .pm').forEach(m=>m.classList.toggle('on',+m.dataset.i===i));
+ if(scroll){const p=$('ped'+i);if(p)p.scrollIntoView({behavior:'smooth',block:'nearest'})}savePal()}
+function pTouch(i,full){savePal();pChip(i,full?0:140);if(full){const el=$('ped'+i);if(el)el.outerHTML=pedHTML(i);
+ const fg=document.querySelector(`#pnest figure[data-i="${i}"]`);if(fg)fg.setAttribute('aria-label',`Colour ${i+1}, Pantone ${PAL.chips[i].pms}`);
+ const st=$('pstrip').children[i];if(st){st.firstElementChild.style.background=PAL.spots[i].hex;st.lastElementChild.style.background=PAL.chips[i].hex}
+ const sl=$('pstl').children[i];if(sl)sl.innerHTML=`<b>${i+1}</b> ${esc(PAL.chips[i].pms)}`;const m=document.querySelector(`#pmk .pm[data-i="${i}"]`);if(m)m.style.background=PAL.spots[i].hex}}
+const pedOf=el=>{const p=el.closest('.ped');return p?+p.dataset.i:-1};
+$('pfb').addEventListener('click',()=>$('pfile').click());
+$('pfile').addEventListener('change',e=>{palFile(e.target.files[0]);e.target.value=''});
+{const dz=$('pdrop');['dragenter','dragover'].forEach(t=>dz.addEventListener(t,e=>{e.preventDefault();dz.classList.add('over')}));
+ ['dragleave','drop'].forEach(t=>dz.addEventListener(t,e=>{e.preventDefault();dz.classList.remove('over')}));dz.addEventListener('drop',e=>palFile(e.dataTransfer.files[0]));
+ dz.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&!PDATA){e.preventDefault();$('pfile').click()}})}
+document.addEventListener('paste',e=>{const it=[...(e.clipboardData?.items||[])].find(x=>x.type.startsWith('image/'));if(!it)return;e.preventDefault();palFile(it.getAsFile());$('palsec').scrollIntoView({behavior:'smooth'})});
+{const pi=$('pimg'),lp=$('ploupe');
+ const loupe=(e,hex)=>{const r=pi.getBoundingClientRect();lp.hidden=false;lp.style.left=(e.clientX-r.left)+'px';lp.style.top=(e.clientY-r.top)+'px';
+  lp.innerHTML=`<span style="background:${hex}"></span>${hex} · ${esc(solidNear(hexLab(hex),1)[0].e.code)}`};
+ pi.addEventListener('pointerdown',e=>{if(!PDATA)return;const m=e.target.closest('.pm');try{pi.setPointerCapture(e.pointerId)}catch(_){}
+  if(m){pDrag={i:+m.dataset.i,moved:false};pSel(pDrag.i,false);return}
+  if(PAL.spots.length>=PMAX){$('pmsg').textContent='Five colours picked. Drag a marker to move one, or remove a colour to pick another.';return}
+  const [fx,fy]=palPt(e);palAdd(fx,fy);savePal();renderPal();pDrag={i:PAL.spots.length-1,moved:false}});
+ pi.addEventListener('pointermove',e=>{if(!PDATA)return;const [fx,fy]=palPt(e);
+  if(pDrag){pDrag.moved=true;palMove(pDrag.i,fx,fy);const m=pi.querySelector(`.pm[data-i="${pDrag.i}"]`);if(m){m.style.left=fx*100+'%';m.style.top=fy*100+'%';m.style.background=PAL.spots[pDrag.i].hex}
+   loupe(e,PAL.spots[pDrag.i].hex);pChip(pDrag.i,120);return}
+  if(pRaf)return;pRaf=requestAnimationFrame(()=>{pRaf=0;if(e.target.closest('.pm')){lp.hidden=true;return}loupe(e,sampleAt(fx,fy))})});
+ const end=()=>{if(pDrag){const i=pDrag.i;pDrag=null;pTouch(i,true)}};pi.addEventListener('pointerup',end);pi.addEventListener('pointercancel',end);
+ pi.addEventListener('pointerleave',()=>{if(!pDrag)lp.hidden=true})}
+$('pnest').addEventListener('click',e=>{const f=e.target.closest('figure');if(f)pSel(+f.dataset.i,true)});
+$('pnest').addEventListener('keydown',e=>{const f=e.target.closest('figure');if(f&&(e.key==='Enter'||e.key===' ')){e.preventDefault();pSel(+f.dataset.i,true)}});
+$('peds').addEventListener('input',e=>{const t=e.target,i=pedOf(t);if(i<0||t.type!=='range')return;const c=PAL.chips[i],f=t.dataset.f,v=+t.value,lab=t.closest('.sl').querySelector('[data-v]');
+ if(f==='scale'){c.scale=+(5*40**(v/1000)).toFixed(1);lab.textContent=Math.round(c.scale)+'%'}
+ else if(['size','density','sparkle','flop'].includes(f)){c.flake={...c.flake,[f]:v};lab.textContent=f==='size'?v:v+'%'}
+ else{c[f]=v;lab.textContent=f==='gloss'?glossWord(v):v+'%'}
+ if(PAL.sel!==i)pSel(i,false);pTouch(i,false)});
+$('peds').addEventListener('change',e=>{const t=e.target,i=pedOf(t),f=t.dataset.f;if(i<0||!f)return;const c=PAL.chips[i];if(t.type==='range'){savePal();return}
+ if(f==='pms'){const pe=libFind(t.value);if(pe){c.pms=pe.code;c.hex=pe.hex.toUpperCase();if(pe.met&&c.finish!=='metallic')c.finish='metallic'}}
+ else if(f==='hex'){let v=t.value.trim();if(!v.startsWith('#'))v='#'+v;if(/^#[0-9a-f]{6}$/i.test(v)){c.hex=v.toUpperCase();c.pms=nearest(hexLab(c.hex))[0].e.code}}
+ else if(f==='ftype'||f==='tint')c.flake={...c.flake,[f==='ftype'?'type':'tint']:t.value};
+ else if(f==='tex'){c.tex=t.value;const T=texOf(c.tex);if(T.k==='none')c.depth=0;else if(!c.depth)c.depth=40}
+ else if(f==='code')c.code=t.value;
+ pTouch(i,true)});
+$('peds').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const i=pedOf(b);if(i<0)return;const c=PAL.chips[i],g=b.closest('[data-g]');
+ if(g){const k=b.dataset.k;if(g.dataset.g==='finish'){c.finish=k;if(k==='pearl'&&c.flake.type!=='mica')c.flake={...c.flake,type:'mica',tint:'#E0C6FF'};if(k==='metallic'&&c.flake.type==='mica')c.flake={...c.flake,type:'dollar',tint:'#FFFFFF'}}else c[g.dataset.g]=k;pTouch(i,true);return}
+ if(b.dataset.pms){const pe=byCode(b.dataset.pms);if(pe){c.pms=pe.code;c.hex=pe.hex.toUpperCase()}pTouch(i,true);return}
+ const a=b.dataset.a;
+ if(a==='open'){const {id,note,...rest}=c;S={...DEF,...rest,flake:{...FDEF,...c.flake}};UI.cat=texOf(S.tex).cat;renderAll('ext');commit();document.querySelector('.stage').scrollIntoView({behavior:'smooth'})}
+ else if(a==='add'){B.items.push({...c,flake:{...c.flake},id:uid(),note:'From photo palette'});saveB();b.textContent='Added';setTimeout(()=>b.textContent='Add to board',1400)}
+ else if(a==='del'){if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent='Remove colour?';b.classList.add('warn');setTimeout(()=>{if(b.isConnected){b.dataset.arm='';b.textContent='Remove';b.classList.remove('warn')}},3000);return}PAL.spots.splice(i,1);PAL.chips.splice(i,1);PAL.sel=Math.max(0,Math.min(PAL.sel,PAL.chips.length-1));savePal();renderPal()}});
+$('pboard').addEventListener('click',e=>{PAL.chips.forEach(c=>B.items.push({...c,flake:{...c.flake},id:uid(),note:'From photo palette'}));saveB();const b=e.currentTarget;b.textContent='Added';setTimeout(()=>b.textContent='Add all to board',1400)});
+$('pks').addEventListener('click',e=>ksSave(e.currentTarget,'photo-palette-keyshot.csv',ksCSV(PAL.chips)));
+{let arm=0;$('pclear').addEventListener('click',e=>{const b=e.currentTarget;if(!arm){arm=setTimeout(()=>{arm=0;b.textContent='Clear'},3000);b.textContent='Clear photo and colours?';return}
+ clearTimeout(arm);arm=0;b.textContent='Clear';PAL={spots:[],chips:[],sel:0};PDATA=null;try{localStorage.removeItem('csm.palimg.v1')}catch(_){}savePal();renderPal()})}
+setTimeout(()=>{let u=null;try{u=localStorage.getItem('csm.palimg.v1')}catch(e){}if(u)palLoad(u,false);else renderPal()},60);
 $('copy').addEventListener('click',async()=>{const t=B.name+'\n'+B.items.map((x,i)=>`${i+1}. Pantone ${x.pms} (${x.hex}) | ${finName(x)} | code ${x.code||'-'} | ${x.date||''}${x.note?' | '+x.note:''}`).join('\n');
  const b=$('copy');try{await navigator.clipboard.writeText(t);b.textContent='Copied'}catch(e){b.textContent='Copy blocked'}setTimeout(()=>b.textContent='Copy list',1400)});
 

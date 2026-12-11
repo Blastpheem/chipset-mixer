@@ -217,7 +217,6 @@ footer p{max-width:90ch;margin:0 0 8px}
     <div class="sl"><div><span>Gloss / glare of smooth area</span><span id="vG"></span></div><input id="gls" type="range" min="0" max="100" aria-label="Gloss"></div>
     <div class="sl" id="opw"><div><span>Translucency (opacity)</span><span id="vO"></span></div><input id="opa" type="range" min="0" max="100" aria-label="Opacity"></div>
     <div><label>Textured zone</label><div class="seg" id="zone"></div></div>
-    <label class="chk"><input type="checkbox" id="steps"> Show thickness step bands</label>
   </div>
  </div>
   <div class="chipcol">
@@ -580,7 +579,7 @@ function chipSVG(s,u,opt={}){
   <feSpecularLighting in="n" surfaceScale="${ss.toFixed(2)}" specularConstant="${(.2+.6*g).toFixed(2)}" specularExponent="${met?14:24}" lighting-color="#fff">${light}</feSpecularLighting></filter>`:''}
  </defs>`;
  const yy=(y)=>`<path d="M12 ${y}H288" stroke="rgba(0,0,0,.3)" stroke-width="1.3"/><path d="M12 ${y+1.6}H288" stroke="rgba(255,255,255,.28)" stroke-width="1"/>`;
- const steps=(s.steps||tr)?`<rect x="0" y="155" width="300" height="93" fill="${tr?s.hex:'#000'}" opacity="${tr?.2:.04}"/><rect x="0" y="248" width="300" height="63" fill="${tr?s.hex:'#000'}" opacity="${tr?.36:.07}"/><rect x="0" y="311" width="300" height="140" fill="${tr?s.hex:'#000'}" opacity="${tr?.5:.09}"/>${yy(155)}${yy(248)}`:'';
+ const steps=tr?`<rect x="0" y="311" width="300" height="140" fill="${s.hex}" opacity=".4"/>`:'';
  const texL=hasTex?`<image href="${texImg(T,sc)}" clip-path="url(#cz${u})" x="0" y="0" width="300" height="440" preserveAspectRatio="none" filter="url(#fx${u})" style="mix-blend-mode:multiply" opacity="${(.45+.55*d).toFixed(2)}"/><image href="${texImg(T,sc)}" clip-path="url(#cz${u})" x="0" y="0" width="300" height="440" preserveAspectRatio="none" filter="url(#fy${u})" style="mix-blend-mode:screen" opacity="${(.05+.14*g).toFixed(2)}"/>
   ${zt>0?`<path d="M150 ${zt}V432" stroke="rgba(0,0,0,.12)"/>`:''}${zt>0?yy(zt):''}`:'';
  const parts=`
@@ -717,7 +716,7 @@ function renderRT(s,k,live){
  const W=Math.round(318*k),H=Math.round(452*k),N=W*H,M=rtMasks(W,H,k);
  const T=texOf(s.tex),d=s.depth/100,g=s.gloss/100,sc=s.scale/100;
  const tr=s.finish==='translucent',met=s.finish==='metallic',prl=s.finish==='pearl';
- const zt=s.zone==='full'?0:s.zone==='none'?9999:ZT,stp=s.steps||s.finish==='translucent',hasTex=T.k!=='none'&&zt<9999&&d>0;
+ const zt=s.zone==='full'?0:s.zone==='none'?9999:ZT,stp=s.finish==='translucent',hasTex=T.k!=='none'&&zt<9999&&d>0;
  const fsz=texFS(T)*MMU*sc,relief=Math.min(1,Math.max(0,(fsz*k-.8)/2.2));
  const amp=(T.s||1)*fsz*(.013+.58*d**1.4)*relief,micro=hasTex?(1-relief)*(.15+.55*d):0;
  const h=new Float32Array(N);
@@ -725,7 +724,7 @@ function renderRT(s,k,live){
   let hb=3*M.pb[i];
   if(M.body[i]>0){
    hb-=1.1*M.ps[i];
-   if(stp)hb+=.28/(1+Math.exp(-(v-155)*3))+.28/(1+Math.exp(-(v-248)*3))+.28/(1+Math.exp(-(v-ZT)*3));
+   if(stp)hb+=.28/(1+Math.exp(-(v-ZT)*3));
    hb+=1.05*M.lip[i]-.1*M.sink[i]+.22*(vnoise(u/70+.3,v/70+.7)-.5)*M.pb[i]-.14*Math.exp(-(((u-150)**2)+((v-378)**2))/2600);
    if(zt<9999){hb-=.28*Math.exp(-(((v-zt)/.7)**2));
     if(v>zt){if(hasTex)hb+=amp*texH(T,u,v,sc)*Math.min(1,M.pb[i]*1.4);if(zt>0)hb-=.12*Math.exp(-(((u-150)/.5)**2))}}}
@@ -741,13 +740,13 @@ function renderRT(s,k,live){
  const glK=Math.pow(Math.min(1,Math.max(0,(g-.3)/.55)),1.1),rough0=.035+(1-g)**1.5*.85,F0=pntF?.06:met?.5:prl?.07:.045;
  const F=s.flake?{...FDEF,...s.flake}:FDEF,pnt0=met&&FLK[F.type]&&FLK[F.type].paint,tintM=pnt0?base.map(c=>.55+.45*Math.min(1,c*2.2)):met?base.map(c=>c*.85+.15):prl?hexRgb(F.tint).map(v=>lin(v)):[1,1,1];
  const op=tr?.16+.7*s.opacity/100:1,shift=rot?0:-t*.35;
- // translucent: a molded plate. Thickness in mm (thicker step bands toward the bottom, rounded edges, tab under the body),
+ // translucent: a molded plate. Thickness in mm (2.0 mm wall, 3.0 mm under the textured cap, rounded edges, tab under the body),
  // light from the backdrop refracts through the top surface (PC/PMMA, n≈1.5), travels the wall and is absorbed by path length.
  const VX=.16,VY=.34,VZ=1/Math.hypot(.16,.34,1),Vx=VX*VZ,Vy=VY*VZ,ETA=1/1.5,o100=s.opacity/100;
  const sig=base.map(c=>-Math.log(Math.max(.004,c))*(.35+1.3*o100)/2),hazeK=.008+.4*o100**4;
  const TB=tr&&live?{W,H,k,T:new Float32Array(N*3),A:new Float32Array(N*3),DX:new Float32Array(N),DY:new Float32Array(N),C:new Float32Array(N),SA:new Float32Array(N)}:null;
  let TU=null;if(tr){TU=new Float32Array(N);for(let py=0;py<H;py++){const v=py/k;for(let px=0;px<W;px++){const i=py*W+px;if(M.cov[i]<=0)continue;const bo=M.body[i],ta=M.tab[i];
-  const tb=(1.5+.5/(1+Math.exp(-(v-155)*3))+.5/(1+Math.exp(-(v-248)*3))+.5/(1+Math.exp(-(v-ZT)*3)))*(.2+.8*M.pb[i])-.8*M.ps[i]+1.0*M.lip[i]+.9*M.rib[i]-.25*M.ej[i]*bo;
+  const tb=(2+1/(1+Math.exp(-(v-ZT)*3)))*(.2+.8*M.pb[i])-.8*M.ps[i]+1.0*M.lip[i]+.9*M.rib[i]-.25*M.ej[i]*bo;
   TU[i]=Math.max(.15,bo*tb+ta*(1.4*(.2+.8*M.pt[i])+.8*M.boss[i])*(bo>.5?.9:1))*MMU}}}
  const covAt=(x,y)=>{if(x<0||y<0||x>=W-1||y>=H-1)return 0;const x0=x|0,y0=y|0,fx=x-x0,fy=y-y0,j=y0*W+x0,c=M.cov;return (c[j]*(1-fx)+c[j+1]*fx)*(1-fy)+(c[j+W]*(1-fx)+c[j+W+1]*fx)*fy};
  const img=new ImageData(W,H),D=img.data;const inv=1/k;
@@ -904,7 +903,7 @@ function renderSpecs(lab){const rgb=hexRgb(S.hex),pe=LIB.find(e=>e.code===S.pms)
   ...(fl&&FLK[F.type].paint?[['Metallic','Painted metallic · fine aluminium pigment, no visible flake'],['Flop',`${F.flop}% · light ${(S.tilt>0?'+':'')+Math.round((S.tilt||0)*.4)}°`]]:fl?[['Flake',`${FLK[F.type].n} · ≈${Math.round((8+F.size*.9)*FLK[F.type].sz)} µm`],['Loading',`${F.density}% · sparkle ${F.sparkle}%`],['Flop',`${F.flop}% · light ${(S.tilt>0?'+':'')+Math.round((S.tilt||0)*.4)}°`],['Flake tint',F.tint]]:[]),
   ['Texture'],['Pattern',T.k==='none'||S.zone==='none'?'None (polished)':`${T.cat} · ${T.name}`],
   ...(T.k==='none'||S.zone==='none'?[]:[['Depth',`${S.depth}% · VDI ${sp.vdi} · Ra ${sp.ra<1?sp.ra.toFixed(2):sp.ra.toFixed(1)} µm`],['SPI equiv.',sp.spi],['Scale',S.scale+'%'],['Zone',ZONES.find(z=>z[0]===S.zone)[1]]]),
-  ['Wall',(S.steps||S.finish==='translucent')?'1.5 / 2.0 / 2.5 / 3.0 mm steps, 3.0 mm textured cap':'2.0 mm nominal, rounded edges'],
+  ['Wall',S.finish==='translucent'?'2.0 mm wall, 3.0 mm textured cap':'2.0 mm nominal, rounded edges'],
   ...(S.finish==='translucent'?[['Moulded detail','Scoop lip bead, pocket rib, hole boss, ejector marks visible through the part']]:[]),
   ['Chip'],['Code',S.code||'—'],['Date',S.date||'—'],['Display',CAL.on&&calActive()?(CAL.mode==='multi'?`Calibrated from ${CAL.pts.length} reference${CAL.pts.length>1?'s':''} (values unchanged)`:'Calibrated view (values unchanged)'):'Uncalibrated view']];
  $('specs').innerHTML=rows.map(r=>r.length===1?`<dt class="hd">${r[0]}</dt>`:`<dt>${esc(r[0])}</dt><dd>${esc(r[1])}</dd>`).join('')}
@@ -928,7 +927,7 @@ function renderTex(){
  $('cats').innerHTML=CATS.map(c=>`<button data-c="${c}" aria-pressed="${UI.cat===c}">${c}</button>`).join('');
  $('texs').innerHTML=TEX.filter(t=>t.cat===UI.cat).map(t=>`<button data-t="${t.id}" aria-pressed="${S.tex===t.id}" title="${esc(t.name)}">${texThumb(t)}<b>${esc(t.code||t.name)}</b><small>${esc(t.code?t.name:'')}</small></button>`).join('');drawTexLoupe();
  $('zone').innerHTML=ZONES.map(([k,n])=>`<button data-z="${k}" aria-pressed="${S.zone===k}">${n}</button>`).join('');
- $('dep').value=S.depth;$('scl').value=Math.round(1000*Math.log(S.scale/5)/Math.log(40));$('gls').value=S.gloss;$('opa').value=S.opacity;$('steps').checked=S.steps||S.finish==='translucent';$('steps').disabled=S.finish==='translucent';
+ $('dep').value=S.depth;$('scl').value=Math.round(1000*Math.log(S.scale/5)/Math.log(40));$('gls').value=S.gloss;$('opa').value=S.opacity;
  $('vD').textContent=S.depth+'%';$('vS').textContent=(S.scale<20?S.scale.toFixed(1):Math.round(S.scale))+'%'+(Math.abs(S.scale-100)<3?' · plate scale':S.scale<100?' · finer than plate':' · coarser than plate');$('vG').textContent=`${glossWord(S.gloss)} · ≈${gu(S.gloss)} GU`;$('vO').textContent=S.opacity+'%';
  $('opw').style.display=S.finish==='translucent'?'':'none';
  $('ftl').value=S.tilt||0;$('vft').textContent=(S.tilt>0?'+':'')+Math.round((S.tilt||0)*.4)+'°';$('flh').value=S.lh??50;$('vlh').textContent=Math.round(15+(S.lh??50)*.6)+'° elevation';
@@ -1049,7 +1048,6 @@ hol.addEventListener('dblclick',e=>{if(e.target.closest('.zctl'))return;const c=
 hol.addEventListener('click',e=>{const b=e.target.closest('.zctl button');if(!b)return;const vp=hol.querySelector('.zvp');zoomTo(b.dataset.zm==='0'?1:ZM.z*(b.dataset.zm==='+'?1.6:1/1.6),vp.clientWidth/2,vp.clientHeight/2)});
 window.addEventListener('resize',()=>applyZoom(true));
 $('scl').addEventListener('input',e=>{S.scale=+(5*40**(+e.target.value/1000)).toFixed(1);live()});
-$('steps').addEventListener('change',e=>{S.steps=e.target.checked;renderAll();commit()});
 $('code').addEventListener('input',e=>{S.code=e.target.value;renderChip()});
 $('date').addEventListener('input',e=>{S.date=e.target.value;renderChip()});
 function undo(){if(!hist.length)return;S=JSON.parse(hist.pop());S.flake={...FDEF,...(S.flake||{})};last=JSON.stringify(S);UI.cat=(texOf(S.tex)).cat;renderAll('ext');save('csm.chip.v1',S)}

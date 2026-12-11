@@ -553,27 +553,36 @@ const ZONES=[['band','Bottom band'],['full','Full face'],['none','None']];
 const MODES=[['analogous','Analogous'],['complement','Complementary'],['split','Split'],['triad','Triadic'],['tonal','Tonal'],['neutral','Neutral partners']];
 
 /* ---------- metallic flake ---------- */
-const FLK={paint:{n:'Painted metallic',sz:.3,den:0,w:.2,sh:'disc',paint:1},dollar:{n:'Silver dollar',sz:1,den:1,w:.05,sh:'disc',gl:.4},corn:{n:'Cornflake',sz:1,den:1,w:.03,sh:'poly',gl:.36},fine:{n:'Fine satin',sz:.5,den:1.5,w:.14,sh:'disc',gl:.2,ge:.6},
- glass:{n:'Glass flake',sz:2.4,den:.3,w:.02,sh:'hex',star:1,gl:.6,ge:1},mica:{n:'Pearl mica',sz:.9,den:.85,w:.09,sh:'poly',irid:1,gl:.2,ge:.62}};
+const FLK={paint:{n:'Painted metallic',sz:.3,den:0,w:.2,sh:'disc',paint:1},dollar:{n:'Silver dollar',sz:1,den:1,w:.06,sh:'disc',gl:.45,lob:.6,nb:.8,ct:.5},corn:{n:'Cornflake',sz:1,den:1,w:.14,sh:'poly',gl:.4,lob:.4,nb:1.15,ct:.75},fine:{n:'Fine satin',sz:.5,den:1.5,w:.16,sh:'disc',gl:.14,ge:.6,lob:.7,nb:.55,ct:.35,gi:.6},
+ glass:{n:'Glass flake',sz:2.4,den:.3,w:.03,sh:'hex',star:1,gl:.45,ge:1,lob:.08},mica:{n:'Pearl mica',sz:.9,den:.85,w:.1,sh:'poly',irid:1,gl:.2,ge:.62,lob:.3}};
 const FDEF={type:'dollar',size:40,density:60,sparkle:65,flop:60,tint:'#FFFFFF'};
 const TINTS=[['Silver','#FFFFFF'],['Champagne','#F4E4BE'],['Gold','#E9C566'],['Copper','#E59A6A'],['Blue shift','#B9D4FF'],['Green shift','#C6F2CF'],['Violet shift','#E0C6FF']];
 function rng(a){return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 function hueShift(hex,deg){const [L,C,h]=labLch(hexLab(hex));return hexRgb(lchHex([L,Math.max(C,25),(h+deg)%360]))}
 // flake colour. Metal flakes go darker than the base off-angle (flop). Pearl and mica platelets are translucent
 // TiO2-coated mica: they read lighter and milky off-angle and bright in the interference tint on-angle, never as dark specks.
-function flakeCol(bv,tc,kk,b,lit,pearly){
+function flakeCol(bv,tc,kk,b,lit,pearly,ct=.6){
  if(pearly){const milk=bv+(255-bv)*(.08+.12*kk),hi=bv+(tc-bv)*.6;return Math.min(255,milk*(1-lit)+hi*lit+(255-hi)*b*.3*lit)}
- return Math.min(255,bv*(.45+.25*kk)*(1-lit)+tc*(bv/255*.55+.45)*lit*(1-b*.5)+tc*b*.5*lit)}
-const flakeA=(lit,kk,pearly)=>pearly?.22+.36*Math.max(lit,kk*.5):.45+.5*Math.max(lit,kk*.4);
+ const c=bv*(.45+.25*kk)*(1-lit)+tc*(bv/255*.55+.45)*lit*(1-b*.5)+tc*b*.5*lit;
+ // flakes that are not glinting stay close to the moulded colour (ct = grain contrast of the flake type): seen at arm's length a
+ // metallic reads as one colour with fine grain and sparkle, not as dark and light specks
+ return Math.min(255,b>0?c:bv+(c-bv)*ct)}
+// glass flakes are clear: only a glinting one shows; the rest barely tint the base
+const flakeA=(lit,kk,pearly,T,gl)=>T&&T.star?(gl?.95:.05+.07*kk):pearly?.22+.36*Math.max(lit,kk*.5):.45+.5*Math.max(lit,kk*.4);
+// a flake glints when its tilt sends the key light to the eye. Centred on where the renderer's studio puts the main softbox
+// reflection (X about -0.28) with a weaker second softbox (X about 0.3), so glints gather in and around the chip's highlight
+// and thin out in the flop, the way real metallic parts look. w is how widely a flake type's platelets are tilted.
+const flakeD=(x,y,o,tilt)=>o+((x-150)/300*1.1-tilt*.35+.28)*.85+(y/440-.5)*.15;
+const flakeG=(d,w)=>Math.max(Math.exp(-(d*d)/w),.45*Math.exp(-((d-.49)**2)/w));
 // sparkle response, linear on the slider: Sparkle sets how many flakes glint (favouring flakes that face the light) while each
 // glint keeps the same colour. Flakes overlap and hide part of each other's glints (ge per flake type corrects for that), and the
 // eye judges sparkle by both how many glints there are and how bright they are, so the count follows sp^(ge+.55) and the glint
 // light in the renderer scales with sparkle too: judged side by side, each 25% step then adds about the same. No thresholds.
 // u is a second, independent random number drawn from kk so the flake layout stays exactly the same.
 function flakeLook(g,kk,sp,T){
- const u=(kk*9973.17)%1,gl=u<Math.pow(sp,(T.ge??.7)+.55)*(.15+.85*g)*(T.gl??.5)?.7+.3*g:0;
- const v=gl?1:Math.min(.8,.2+.45*kk*(1-.2*sp)+g*(.22+.08*sp));
- return {lit:v**1.6,b:gl,st:gl?gl*(T.star?1:.5):0}}
+ const u=(kk*9973.17)%1,gl=u<Math.pow(sp,(T.ge??.7)+.55)*(.05+.95*g)*(T.gl??.5)?(.7+.3*g)*(T.gi??1):0;
+ const v=gl?1:Math.min(.75,.16+.42*kk*(T.nb??1)*(1-.2*sp)+g*(.24+.08*sp));
+ return {lit:v**1.6,b:gl,st:gl?(T.star?(g>.75&&(kk*5431.3)%1<.4?gl:0):gl*.45):0}}
 function drawFlakes(ctx,s,sc,ox,oy){
  const F={...FDEF,...(s.flake||{})},T=FLK[F.type]||FLK.dollar,tilt=(s.tilt||0)/100,r=rng(9071);
  const size=(.45+F.size/100*3)*T.sz,n=Math.min(400000,Math.round(300*440/(size*size)*Math.pow(F.density/100,1.1)*T.den*6.5));
@@ -581,17 +590,17 @@ function drawFlakes(ctx,s,sc,ox,oy){
  for(let i=0;i<n;i++){
   const x=r()*300,y=r()*440,o=(r()+r()+r()-1.5)*.5,rot=r()*6.283,k=r(),ks=.55+.9*r();
   if(x<ox-6||x>ox+W+6||y<oy-6||y>oy+H+6)continue;
-  const d=o+(x/300-.5)*.75+(y/440-.5)*.2-tilt*.55,g=Math.exp(-(d*d)/T.w),fl=flakeLook(g,k,sp,T),b=fl.b;
+  const d=flakeD(x,y,o,tilt),g=flakeG(d,T.w),fl=flakeLook(g,k,sp,T),b=fl.b;
   const px=(x-ox)*sc,py=(y-oy)*sc,rad=size*sc*ks/2;
   const m=T.irid?Math.max(0,Math.min(1,d*3+.5)):0,tc=tint.map((v,j)=>v*(1-m)+alt[j]*m);
   const lit=fl.lit;
-  const c=base.map((bv,j)=>Math.round(flakeCol(bv,tc[j],k,b,lit,pearly)));
-  const col=`rgba(${c[0]},${c[1]},${c[2]},${flakeA(lit,k,pearly).toFixed(3)})`;
+  const c=base.map((bv,j)=>Math.round(flakeCol(bv,tc[j],k,b,lit,pearly,T.ct)));
+  const col=`rgba(${c[0]},${c[1]},${c[2]},${flakeA(lit,k,pearly,T,b).toFixed(3)})`;
   ctx.fillStyle=col;ctx.beginPath();
   if(T.sh==='disc')ctx.arc(px,py,Math.max(.35,rad),0,6.283);
   else{const v=T.sh==='hex'?6:5+(k*3|0);for(let j=0;j<v;j++){const a=rot+j*6.283/v,rr=rad*(T.sh==='hex'?1:.6+.6*((k*7.3*(j+1))%1));j?ctx.lineTo(px+rr*Math.cos(a),py+rr*Math.sin(a)):ctx.moveTo(px+rr*Math.cos(a),py+rr*Math.sin(a))}ctx.closePath()}
   ctx.fill();
-  if(fl.st>.05){const l=rad*(T.star?5:3)*fl.st;ctx.strokeStyle=`rgba(255,255,255,${(.5*fl.st).toFixed(2)})`;ctx.lineWidth=Math.max(.4,sc*.35);ctx.beginPath();ctx.moveTo(px-l,py);ctx.lineTo(px+l,py);ctx.moveTo(px,py-l);ctx.lineTo(px,py+l);ctx.stroke()}
+  if(fl.st>.05){const l=rad*(T.star?2.6:3)*fl.st;ctx.strokeStyle=`rgba(255,255,255,${(.5*fl.st).toFixed(2)})`;ctx.lineWidth=Math.max(.4,sc*.35);ctx.beginPath();ctx.moveTo(px-l,py);ctx.lineTo(px+l,py);ctx.moveTo(px,py-l);ctx.lineTo(px,py+l);ctx.stroke()}
  }}
 // same flakes as drawFlakes (same random sequence, same sizes), stamped straight into a pixel buffer: fast enough for heavy loading
 function flakeBuf(s,k,W,H){
@@ -602,18 +611,18 @@ function flakeBuf(s,k,W,H){
  const put=(x,y,c0,c1,c2,a)=>{if(x<0||y<0||x>=W||y>=H||a<=0)return;const i=y*W+x,q=1-a;R[i]=c0*a+R[i]*q;G[i]=c1*a+G[i]*q;B[i]=c2*a+B[i]*q;A[i]=a+A[i]*q};
  for(let i=0;i<n;i++){
   const x=r()*300,y=r()*440,o=(r()+r()+r()-1.5)*.5,rot=r()*6.283,kk=r(),ks=.55+.9*r();
-  const d=o+(x/300-.5)*.75+(y/440-.5)*.2-tilt*.55,g=Math.exp(-(d*d)/T.w),fl=flakeLook(g,kk,sp,T),b=fl.b;
+  const d=flakeD(x,y,o,tilt),g=flakeG(d,T.w),fl=flakeLook(g,kk,sp,T),b=fl.b;
   const cx=(x+6)*k,cy=y*k,rad=size*k*ks/2;
   const m=T.irid?Math.max(0,Math.min(1,d*3+.5)):0;
   const lit=fl.lit;
-  const c=[0,1,2].map(j=>flakeCol(base[j],tint[j]*(1-m)+alt[j]*m,kk,b,lit,pearly));
-  let a0=flakeA(lit,kk,pearly);
+  const c=[0,1,2].map(j=>flakeCol(base[j],tint[j]*(1-m)+alt[j]*m,kk,b,lit,pearly,T.ct));
+  let a0=flakeA(lit,kk,pearly,T,b);
   // shape: discs for silver dollar, stretched platelets for the others
   const er=Math.max(.5,rad),ar=rad<.5?(rad/.5)**2:1,sx=T.sh==='disc'?1:T.sh==='hex'?1:.65+.5*kk,cr=Math.cos(rot),sr=Math.sin(rot);
   const x0=Math.floor(cx-er-1),x1=Math.ceil(cx+er+1),y0=Math.floor(cy-er-1),y1=Math.ceil(cy+er+1);
   for(let py=y0;py<=y1;py++)for(let px=x0;px<=x1;px++){const dx=px+.5-cx,dy=py+.5-cy,u=(dx*cr+dy*sr)/sx,w=-dx*sr+dy*cr,dist=Math.hypot(u,w);
    const cov=Math.min(1,Math.max(0,er+.5-dist));if(cov>0)put(px,py,c[0],c[1],c[2],a0*cov*ar)}
-  if(fl.st>.05){const l=Math.round(rad*(T.star?5:3)*fl.st),ia=.5*fl.st;for(let t=-l;t<=l;t++){const f=ia*(1-Math.abs(t)/(l+1));put(Math.round(cx)+t,Math.round(cy),255,255,255,f);put(Math.round(cx),Math.round(cy)+t,255,255,255,f)}}
+  if(fl.st>.05){const l=Math.round(rad*(T.star?2.6:3)*fl.st),ia=.5*fl.st;for(let t=-l;t<=l;t++){const f=ia*(1-Math.abs(t)/(l+1));put(Math.round(cx)+t,Math.round(cy),255,255,255,f);put(Math.round(cx),Math.round(cy)+t,255,255,255,f)}}
  }
  const out=new Uint8ClampedArray(W*H*4);for(let i=0;i<W*H;i++){const a=A[i];if(a>0){out[i*4]=R[i]/a;out[i*4+1]=G[i]/a;out[i*4+2]=B[i]/a;out[i*4+3]=a*255}}
  return out}
@@ -866,11 +875,14 @@ function renderRT(s,k,live){
    const keyS=(ex+8)/25.13*Math.pow(nh,ex)*nl*sh*1.6;
    const spec=fr*(env+keyS)*(inTex?.8:1);
    let difK=met?.9-.55*F.density/100:1;let r=0,gg=0,b=0,lobe=0;
-   if(pnt){// painted metallic: aluminium pigment lying flat in the film. Normalised so a flat face shows the Pantone value,
-    // brighter where the surface faces the light, darker as it turns away (flop), with a faint pigment grain
+   const FT=FLK[F.type]||{};
+   if(pnt||((met||prl)&&FT.lob)){// metallic face and flop: aluminium (or pearl) platelets lying in the moulding. Normalised so a flat face
+    // shows the Pantone value, brighter where the surface faces the light, darker as it turns away (flop). Painted metallic is all lobe
+    // with a faint pigment grain; flake types blend it in by how much the flakes dominate (type and loading), and the flakes sit on top.
     const fw=.3-.2*fk,pf=1+6*fk,lob=Math.exp(-(1-nh)/fw)*nl*sh,flat=Math.exp(-(1-hz)/fw)*lz;
     const shn=.5+1.1*Math.exp(-(((X+.28)**2)/.12+((Y+.05)**2)/.6))+.45*Math.exp(-(((X-.3)**2)/.03+((Y+.1)**2)/.35))-.25*Math.max(0,Y-.2),shC=Math.pow(Math.max(.05,shn),.8+2.4*fk);
-    lobe=Math.min(3,.3*(.9*lob+.5*Math.pow(nz,pf)*ao)/(.9*flat+.5)+.7*shC*Math.pow(nz,.5+2*fk))*(1+(vnoise(u*4+.3,v*4+.9)-.5)*.05);difK=0}
+    lobe=Math.min(3,.3*(.9*lob+.5*Math.pow(nz,pf)*ao)/(.9*flat+.5)+.7*shC*Math.pow(nz,.5+2*fk));
+    if(pnt){lobe*=1+(vnoise(u*4+.3,v*4+.9)-.5)*.05;difK=0}else{const lw=FT.lob*(.5+.5*F.density/100)*(prl?.8:1);lobe*=lw*(prl?1:Math.max(.6,difK+.25));difK*=1-lw}}
    const fa=FL?FL[o+3]/255*fMix:0;
    // glinting flakes mirror the light: add them as light, not only as paint colour, so a glint reads as a crisp point
    let gk=0,f0=0,f1=0,f2=0;if(fa){f0=lin(FL[o]);f1=lin(FL[o+1]);f2=lin(FL[o+2]);const Lf=.2126*f0+.7152*f1+.0722*f2;if(Lf>.38)gk=(Lf-.38)*1.7/Lf*fa*sh*(.55+.45*nl)*(.3+.7*F.sparkle/100)}
@@ -881,7 +893,7 @@ function renderRT(s,k,live){
    let glare=0;if(glK>0){const e=1-nz;if(e>.012){const nxy=Math.hypot(nx,ny)||1,cf=(nx*lx+ny*ly)/(nxy*lxy),face=Math.max(0,cf),back=Math.max(0,-cf),fr2=Math.max(0,1-ro*2.2);
     const line=Math.exp(-(((e-.1)/.085)**2)),core=Math.exp(-(((e-.1)/.03)**2));
     glare=glK*fr2*(line*(.35+.65*face*face)*1.15+core*face*.6+line*back*.3+Math.min(1,e*1.8)*(.18+.35*face))*(inTex?.35:1)*(.3+.7*sh);if(glare>.97)glare=.97}}
-   for(let c=0;c<3;c++){const fc=c===0?f0:c===1?f1:f2,alb=fa?base[c]*(1-fa)+fc*fa*1.15:base[c];let val=alb*rel*difK+gk*fc+spec*tintM[c]*(prl&&c===2?1.08:1)+(pnt?lobe*alb:0);if(val>.85)val=.85+.15*(1-Math.exp(-(val-.85)/.15));if(wcore>0)val+=(1-val)*wcore;if(glare>0)val+=(1-val)*glare;
+   for(let c=0;c<3;c++){const fc=c===0?f0:c===1?f1:f2,alb=fa?base[c]*(1-fa)+fc*fa*1.15:base[c];let val=alb*rel*difK+gk*fc+spec*tintM[c]*(prl&&c===2?1.08:1)+lobe*alb;if(val>.85)val=.85+.15*(1-Math.exp(-(val-.85)/.15));if(wcore>0)val+=(1-val)*wcore;if(glare>0)val+=(1-val)*glare;
     if(c===0)r=val;else if(c===1)gg=val;else b=val}
    let al=1;
    if(tr){
